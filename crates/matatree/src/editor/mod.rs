@@ -42,8 +42,8 @@ pub struct CursoredTree {
 }
 
 impl CursoredTree {
-    pub fn cursor(&self) -> Cursor {
-        self.cursor
+    pub fn cursor_ref(&self) -> &Cursor {
+        &self.cursor
     }
 
     pub fn sequence_at_cursor<'a>(&'a self) -> SequenceRef<'a> {

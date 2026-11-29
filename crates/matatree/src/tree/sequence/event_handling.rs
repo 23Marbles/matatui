@@ -25,7 +25,7 @@ impl SequenceMut<'_> {
                     return;
                 };
 
-                if let Some(new_cursor) = self.as_ref().move_left(*cursor) {
+                if let Some(new_cursor) = self.as_ref().move_left(cursor.clone()) {
                     *cursor = new_cursor
                 }
 
@@ -77,7 +77,7 @@ impl SequenceMut<'_> {
                 insert_item::handle(self, insert_item, char_insertion_options, cursor)
             }
             event::Event::Delete => {
-                let Some(next_cursor) = self.as_ref().move_right(*cursor) else {
+                let Some(next_cursor) = self.as_ref().move_right(cursor.clone()) else {
                     return;
                 };
 

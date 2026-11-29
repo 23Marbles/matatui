@@ -1,10 +1,11 @@
+mod highlight;
 mod movement;
 
 #[cfg(test)]
 mod tests;
 
 use crate::{
-    editor::CursoredTree,
+    editor::{CursoredTree, cursor::highlight::HighlightPath},
     tree::{SequenceId, Tree},
 };
 
@@ -21,13 +22,15 @@ pub trait CursorControl {
     fn rightmost_cursor(&self) -> Cursor;
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 /// The cursor which edits a `Tree`
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Cursor {
     sequence_id: SequenceId,
 
     child_index: Option<(usize, Option<usize>)>,
+
+    highlight: Option<HighlightPath>,
 }
 
 impl Cursor {
@@ -35,6 +38,7 @@ impl Cursor {
         Self {
             sequence_id: tree.root_id(),
             child_index: None,
+            highlight: None,
         }
     }
 
@@ -45,6 +49,7 @@ impl Cursor {
         Self {
             sequence_id,
             child_index,
+            highlight: None,
         }
     }
 
@@ -63,7 +68,7 @@ impl CursoredTree {
             .tree
             .get_sequence(self.cursor.sequence_id)
             .unwrap()
-            .move_left(self.cursor)
+            .move_left(self.cursor.clone())
         {
             self.cursor = c
         };
@@ -73,7 +78,7 @@ impl CursoredTree {
             .tree
             .get_sequence(self.cursor.sequence_id)
             .unwrap()
-            .move_right(self.cursor)
+            .move_right(self.cursor.clone())
         {
             self.cursor = c
         };

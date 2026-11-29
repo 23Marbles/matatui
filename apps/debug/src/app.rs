@@ -210,7 +210,7 @@ impl eframe::App for DebugApp {
         let mut edit_list = Vec::new();
 
         ui.vertical(|ui| {
-            let cursor = self.get_tree_ref().cursor();
+            let cursor = self.get_tree_ref().cursor_ref().clone();
 
             let (edit, tree) = match self.kind {
                 AppKind::ImmutableMirror { ref cache, .. } => (ContextEdit::Immutable, cache),

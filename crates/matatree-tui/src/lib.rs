@@ -61,7 +61,7 @@ impl RatatuiEditor {
 
     pub fn move_left(&mut self) {
         let layout =
-            RatatuiLayout::layout_sequence(self.tree.tree().root(), Some(&self.tree.cursor()));
+            RatatuiLayout::layout_sequence(self.tree.tree().root(), Some(self.tree.cursor_ref()));
         let width = visual_width(&layout);
 
         let new_x_offset = self.x_offset.saturating_add(1);

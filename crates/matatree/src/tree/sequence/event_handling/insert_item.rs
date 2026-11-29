@@ -269,5 +269,5 @@ pub(super) fn handle(
         },
     }
 
-    *cursor = sequence.as_ref().move_right(*cursor).unwrap();
+    *cursor = sequence.as_ref().move_right(cursor.clone()).unwrap();
 }

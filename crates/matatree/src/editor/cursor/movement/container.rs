@@ -106,6 +106,7 @@ fn get_right_of_container(container: &ContainerRef<'_>) -> Cursor {
     Cursor {
         sequence_id: parent.id(),
         child_index: Some((parent_index, None)),
+        highlight: None,
     }
 }
 
@@ -134,5 +135,6 @@ fn get_left_of_container(container: &ContainerRef<'_>) -> Cursor {
                 ChildRef::Container(_) | ChildRef::Atom(Atom::Operator(_)) => (idx, None),
             }
         }),
+        highlight: None,
     }
 }

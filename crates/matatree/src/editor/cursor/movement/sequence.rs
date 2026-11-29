@@ -104,6 +104,7 @@ impl CursorControl for SequenceRef<'_> {
         Cursor {
             sequence_id: self.id(),
             child_index: None,
+            highlight: None,
         }
     }
 
@@ -126,6 +127,7 @@ impl CursorControl for SequenceRef<'_> {
                     },
                 )
             }),
+            highlight: None,
         }
     }
 }

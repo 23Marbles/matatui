@@ -48,17 +48,17 @@ fn movement_steps_through_unicode_graphemes_and_stops_at_root_edges() {
 
     let root = tree.root();
     let start = Cursor::new(&tree);
-    assert!(root.move_left(start).is_none());
+    assert!(root.move_left(start.clone()).is_none());
 
     let first = root.move_right(start).unwrap();
-    let second = root.move_right(first).unwrap();
-    let third = root.move_right(second).unwrap();
+    let second = root.move_right(first.clone()).unwrap();
+    let third = root.move_right(second.clone()).unwrap();
     assert_eq!(first.child_index(), Some((0, Some(0))));
     assert_eq!(second.child_index(), Some((0, Some(1))));
     assert_eq!(third.child_index(), Some((0, Some(2))));
-    assert!(root.move_right(third).is_none());
+    assert!(root.move_right(third.clone()).is_none());
     assert_eq!(
-        root.move_left(third).unwrap().child_index(),
+        root.move_left(third.clone()).unwrap().child_index(),
         Some((0, Some(1)))
     );
 }
