@@ -1,5 +1,8 @@
 use crate::{
-    editor::{cursor::Cursor, event},
+    editor::{
+        cursor::Cursor,
+        event::{self, CharInsertOptions},
+    },
     tree::{Atom, ChildRef, ContainerKind, Tree},
 };
 
@@ -14,7 +17,11 @@ fn backspace_deletes_operator_and_joins_neighbors() {
         root.add_atom(Atom::Text("cd".into()));
 
         cursor = Cursor::new_raw(root.id(), Some((1, None)));
-        root.handle_event(event::Event::Backspace, &mut cursor);
+        root.handle_event(
+            event::Event::Backspace,
+            CharInsertOptions::empty(),
+            &mut cursor,
+        );
     }
 
     assert!(matches!(
@@ -34,9 +41,11 @@ fn backspace_removes_an_entire_unicode_grapheme() {
         .add_atom(Atom::Text("a👩‍💻z".into()));
     let mut cursor = Cursor::new_raw(root_id, Some((0, Some(1))));
 
-    tree.get_mut_sequence(root_id)
-        .unwrap()
-        .handle_event(event::Event::Backspace, &mut cursor);
+    tree.get_mut_sequence(root_id).unwrap().handle_event(
+        event::Event::Backspace,
+        CharInsertOptions::empty(),
+        &mut cursor,
+    );
 
     assert!(matches!(
         tree.root().get_child(0),

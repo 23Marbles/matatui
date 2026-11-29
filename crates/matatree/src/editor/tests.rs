@@ -171,7 +171,9 @@ fn tree_with_script(
         .add_container(kind)
         .unwrap();
     let sequence = match tree.get_container(container_id).unwrap().kind() {
-        ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => *sequence,
+        ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
+            *sequence
+        }
         _ => panic!("Expected script"),
     };
     tree.get_mut_sequence(sequence)
@@ -182,8 +184,7 @@ fn tree_with_script(
 
 #[test]
 fn editor_navigation_enters_and_exits_subscript_sequences() {
-    let (tree, _, sequence) =
-        tree_with_script(|[sequence]| ContainerKind::sub_script([sequence]));
+    let (tree, _, sequence) = tree_with_script(|[sequence]| ContainerKind::sub_script([sequence]));
     let mut editor = CursoredTree::from_tree(tree);
 
     editor.move_right();

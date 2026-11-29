@@ -9,14 +9,16 @@ fn tree_with_script(
     kind: impl FnOnce([SequenceId; 1]) -> ContainerKind,
 ) -> (Tree, ContainerKind, SequenceId) {
     let mut tree = Tree::new();
-    let container_id = tree
-        .get_mut_sequence(tree.root_id())
-        .unwrap()
-        .add_container(kind)
-        .unwrap();
+    let container_id = {
+        let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+        root.add_atom(Atom::Text("x".into()));
+        root.add_container(kind).unwrap()
+    };
     let kind = tree.get_container(container_id).unwrap().kind().clone();
     let sequence = match &kind {
-        ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => *sequence,
+        ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
+            *sequence
+        }
         _ => panic!("Expected script"),
     };
     tree.get_mut_sequence(sequence)
@@ -105,7 +107,7 @@ fn superscript_layout_occupies_the_region_above_the_baseline() {
     );
 
     let layout = RatatuiLayout::layout_sequence(tree.root(), None);
-    assert_eq!(layout.measurement.ascent, 1);
+    assert_eq!(layout.measurement.ascent, 2);
     assert_eq!(layout.measurement.descent, 0);
 
     let script_layout = RatatuiLayout::layout_container(script.unwrap(), None);

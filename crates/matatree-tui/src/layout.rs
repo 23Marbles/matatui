@@ -211,10 +211,10 @@ impl LayoutEngine for RatatuiLayout {
                 denominator,
             } => fraction::layout_fraction(container, cursor, numerator, denominator),
             ContainerKind::SubScript { sequence } => {
-                super_script(container.tree().get_sequence(sequence).unwrap(), cursor, 1)
+                sub_script(container.tree().get_sequence(sequence).unwrap(), cursor, 0)
             }
             ContainerKind::SuperScript { sequence } => {
-                sub_script(container.tree().get_sequence(sequence).unwrap(), cursor, 0)
+                super_script(container.tree().get_sequence(sequence).unwrap(), cursor, 0)
             }
         }
     }

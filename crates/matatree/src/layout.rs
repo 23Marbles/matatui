@@ -109,3 +109,57 @@ impl<L: LayoutEngine> PositionedNodeRef<'_, L> {
         self.y.clone() - self.measurement.height()
     }
 }
+
+mod debug {
+    use super::*;
+    use std::fmt::Debug;
+
+    impl<L: LayoutEngine> Debug for MeasurementResult<'_, L>
+    where
+        L::Unit: Debug,
+    {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.debug_struct("MeasurementResult")
+                .field("kind", &self.kind)
+                .field("cursor_pos", &self.cursor_pos)
+                .field("measurement", &self.measurement)
+                .finish()
+        }
+    }
+
+    impl<L: LayoutEngine> Debug for PositionedNodeRef<'_, L>
+    where
+        L::Unit: Debug,
+    {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.debug_struct("PositionedNodeRef")
+                .field("x", &self.x)
+                .field("y", &self.y)
+                .field("kind", &self.kind)
+                .field("measurement", &self.measurement)
+                .finish()
+        }
+    }
+
+    impl<L: LayoutEngine> Debug for NodeKindRef<'_, L>
+    where
+        L::Unit: Debug,
+    {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Text(arg0) => f.debug_tuple("Text").field(arg0).finish(),
+                Self::Sequence(arg0) => f.debug_tuple("Sequence").field(arg0).finish(),
+                Self::Operator(arg0) => f.debug_tuple("Operator").field(arg0).finish(),
+                Self::SingleSequence(arg0) => f.debug_tuple("SingleSequence").field(arg0).finish(),
+                Self::Fraction {
+                    numerator,
+                    denominator,
+                } => f
+                    .debug_struct("Fraction")
+                    .field("numerator", numerator)
+                    .field("denominator", denominator)
+                    .finish(),
+            }
+        }
+    }
+}

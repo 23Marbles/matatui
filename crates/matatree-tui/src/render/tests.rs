@@ -63,11 +63,14 @@ fn renders_fraction_and_surrounding_atoms_on_expected_rows() {
 #[test]
 fn renders_subscript_below_and_superscript_above_the_baseline() {
     let mut subscript_tree = Tree::new();
-    let subscript_id = subscript_tree
-        .get_mut_sequence(subscript_tree.root_id())
-        .unwrap()
-        .add_container(|[sequence]| ContainerKind::sub_script([sequence]))
-        .unwrap();
+    let subscript_id = {
+        let mut root = subscript_tree
+            .get_mut_sequence(subscript_tree.root_id())
+            .unwrap();
+        root.add_atom(Atom::Text("x".into()));
+        root.add_container(|[sequence]| ContainerKind::sub_script([sequence]))
+            .unwrap()
+    };
     let subscript_sequence = match subscript_tree.get_container(subscript_id).unwrap().kind() {
         ContainerKind::SubScript { sequence } => *sequence,
         _ => panic!("Expected subscript"),
@@ -84,15 +87,23 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
         &mut subscript_buf,
         &RenderContext::none(),
     );
-    assert_eq!(subscript_buf.cell((0, 1)).unwrap().symbol(), "2");
+    assert_eq!(subscript_buf.cell((0, 0)).unwrap().symbol(), "x");
+    assert_eq!(subscript_buf.cell((2, 1)).unwrap().symbol(), "2");
 
     let mut superscript_tree = Tree::new();
-    let superscript_id = superscript_tree
-        .get_mut_sequence(superscript_tree.root_id())
+    let superscript_id = {
+        let mut root = superscript_tree
+            .get_mut_sequence(superscript_tree.root_id())
+            .unwrap();
+        root.add_atom(Atom::Text("x".into()));
+        root.add_container(|[sequence]| ContainerKind::super_script([sequence]))
+            .unwrap()
+    };
+    let superscript_sequence = match superscript_tree
+        .get_container(superscript_id)
         .unwrap()
-        .add_container(|[sequence]| ContainerKind::super_script([sequence]))
-        .unwrap();
-    let superscript_sequence = match superscript_tree.get_container(superscript_id).unwrap().kind() {
+        .kind()
+    {
         ContainerKind::SuperScript { sequence } => *sequence,
         _ => panic!("Expected superscript"),
     };
@@ -108,5 +119,6 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
         &mut superscript_buf,
         &RenderContext::none(),
     );
-    assert_eq!(superscript_buf.cell((0, 0)).unwrap().symbol(), "3");
+    assert_eq!(superscript_buf.cell((0, 1)).unwrap().symbol(), "x");
+    assert_eq!(superscript_buf.cell((2, 0)).unwrap().symbol(), "3");
 }
