@@ -4,7 +4,7 @@ use slotmap::SlotMap;
 
 use crate::{
     editor::{
-        cursor::{Cursor, CursorControl},
+        cursor::{ChildIdx, Cursor, CursorControl},
         event::{CharInsertOptions, InsertItem},
     },
     tree::{
@@ -158,7 +158,7 @@ impl ContainerCreator {
             kind,
             left_id: Some((ids[0], until_operator_child_finder())),
             right_id: None,
-            default_cursor_pos: Cursor::new_raw(ids[1], None),
+            default_cursor_pos: Cursor::new_raw(ids[1], ChildIdx::Start),
         })
     }
 
@@ -168,7 +168,7 @@ impl ContainerCreator {
                 kind,
                 left_id: None,
                 right_id: None,
-                default_cursor_pos: Cursor::new_raw(ids[0], None),
+                default_cursor_pos: Cursor::new_raw(ids[0], ChildIdx::Start),
             }
         })
     }
@@ -178,7 +178,7 @@ impl ContainerCreator {
             kind,
             left_id: None,
             right_id: None,
-            default_cursor_pos: Cursor::new_raw(ids[0], None),
+            default_cursor_pos: Cursor::new_raw(ids[0], ChildIdx::Start),
         })
     }
 }

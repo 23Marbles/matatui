@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{
-    editor::cursor::Cursor,
+    editor::cursor::{ChildIdx, Cursor, TextIdx},
     tree::{Atom, Child, ContainerKind, ContainerMut},
 };
 
@@ -46,15 +46,21 @@ pub(super) fn flatten_sequences(container: ContainerMut<'_>, cursor: &mut Cursor
     for id in sequences {
         let insertion_idx = current_idx;
         let cursor_at_start = (id == cursor.sequence_id()).then(|| cursor.child_index());
-        let previous_child_cursor = insertion_idx.checked_sub(1).map(|i| {
-            (
-                i,
-                match &tree.sequences.get(parent_id).unwrap().children[i] {
-                    Child::Atom(Atom::Text(s)) => s.graphemes(true).count().checked_sub(1),
-                    _ => None,
+        let previous_child_cursor: ChildIdx = insertion_idx
+            .checked_sub(1)
+            .map(|i| ChildIdx::Item {
+                child_idx: i,
+                text_idx: match &tree.sequences.get(parent_id).unwrap().children[i] {
+                    Child::Atom(Atom::Text(s))
+                        if let Some(text_idx) = s.graphemes(true).count().checked_sub(1) =>
+                    {
+                        TextIdx::Idx(text_idx)
+                    }
+                    _ => TextIdx::None,
                 },
-            )
-        });
+            })
+            .unwrap_or(ChildIdx::Start);
+
         let mut children = tree
             .get_mut_sequence(id)
             .unwrap()
@@ -91,8 +97,11 @@ pub(super) fn flatten_sequences(container: ContainerMut<'_>, cursor: &mut Cursor
 
         if let Some(source_cursor) = cursor_at_start {
             let mapped_cursor = match source_cursor {
-                None => previous_child_cursor,
-                Some((child_idx, text_idx)) => {
+                ChildIdx::Start => previous_child_cursor,
+                ChildIdx::Item {
+                    child_idx,
+                    text_idx,
+                } => {
                     let merged_leading_text = merged_left_graphemes.is_some();
                     let mapped_idx = if merged_leading_text {
                         if child_idx == 0 {
@@ -103,16 +112,21 @@ pub(super) fn flatten_sequences(container: ContainerMut<'_>, cursor: &mut Cursor
                     } else {
                         Some(insertion_idx + child_idx)
                     };
-                    mapped_idx.map(|idx| {
-                        (
-                            idx,
-                            if merged_leading_text && child_idx == 0 {
-                                text_idx.map(|i| merged_left_graphemes.unwrap() + i)
+                    mapped_idx
+                        .map(|idx| ChildIdx::Item {
+                            child_idx: idx,
+                            text_idx: if merged_leading_text && child_idx == 0 {
+                                match text_idx {
+                                    TextIdx::None => TextIdx::None,
+                                    TextIdx::Idx(i) => {
+                                        TextIdx::Idx(merged_left_graphemes.unwrap() + i)
+                                    }
+                                }
                             } else {
                                 text_idx
                             },
-                        )
-                    })
+                        })
+                        .unwrap_or(ChildIdx::Start)
                 }
             };
             *cursor = Cursor::new_raw(parent_id, mapped_cursor);
@@ -132,15 +146,18 @@ pub(super) fn flatten_sequences(container: ContainerMut<'_>, cursor: &mut Cursor
     {
         if !cursor_updated
             && parent_id == cursor.sequence_id()
-            && let Some((child_idx, Some(text_idx))) = cursor.child_index()
+            && let ChildIdx::Item {
+                child_idx,
+                text_idx: TextIdx::Idx(text_idx),
+            } = cursor.child_index()
             && child_idx == dst_idx + 1
         {
             *cursor = Cursor::new_raw(
                 parent_id,
-                Some((
-                    current_idx - 1,
-                    Some(text_idx + text.graphemes(true).count()),
-                )),
+                ChildIdx::Item {
+                    child_idx: current_idx - 1,
+                    text_idx: TextIdx::Idx(text_idx + text.graphemes(true).count()),
+                },
             );
             cursor_updated = true
         }
@@ -156,7 +173,10 @@ pub(super) fn flatten_sequences(container: ContainerMut<'_>, cursor: &mut Cursor
 
     if !cursor_updated
         && parent_id == cursor.sequence_id()
-        && let Some((child_idx, text_idx)) = cursor.child_index()
+        && let ChildIdx::Item {
+            child_idx,
+            text_idx,
+        } = cursor.child_index()
         && child_idx > dst_idx
     {
         let inserted_count = current_idx - dst_idx;
@@ -165,6 +185,12 @@ pub(super) fn flatten_sequences(container: ContainerMut<'_>, cursor: &mut Cursor
         } else {
             child_idx - 1 + inserted_count - usize::from(merged_right_text)
         };
-        *cursor = Cursor::new_raw(parent_id, Some((mapped_idx, text_idx)));
+        *cursor = Cursor::new_raw(
+            parent_id,
+            ChildIdx::Item {
+                child_idx: mapped_idx,
+                text_idx,
+            },
+        );
     }
 }

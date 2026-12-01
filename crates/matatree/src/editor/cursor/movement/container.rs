@@ -1,3 +1,4 @@
+use crate::editor::cursor::{ChildIdx, TextIdx};
 use crate::tree::{Atom, ChildRef, ContainerKind, ContainerRef};
 
 use super::super::{Cursor, CursorControl};
@@ -105,7 +106,10 @@ fn get_right_of_container(container: &ContainerRef<'_>) -> Cursor {
 
     Cursor {
         sequence_id: parent.id(),
-        child_index: Some((parent_index, None)),
+        child_index: ChildIdx::Item {
+            child_idx: parent_index,
+            text_idx: TextIdx::None,
+        },
         highlight: None,
     }
 }
@@ -126,15 +130,23 @@ fn get_left_of_container(container: &ContainerRef<'_>) -> Cursor {
 
     Cursor {
         sequence_id: parent.id(),
-        child_index: parent_index.checked_sub(1).map(|idx| {
-            match parent
-                .get_child(idx)
-                .expect("Is before the current index which does exist")
-            {
-                ChildRef::Atom(Atom::Text(text)) => (idx, text_grapheme_count(text).checked_sub(1)),
-                ChildRef::Container(_) | ChildRef::Atom(Atom::Operator(_)) => (idx, None),
-            }
-        }),
+        child_index: parent_index
+            .checked_sub(1)
+            .map(|idx| ChildIdx::Item {
+                child_idx: idx,
+                text_idx: match parent
+                    .get_child(idx)
+                    .expect("Is before the current index which does exist")
+                {
+                    ChildRef::Atom(Atom::Text(text))
+                        if let Some(text_idx) = text_grapheme_count(text).checked_sub(1) =>
+                    {
+                        TextIdx::Idx(text_idx)
+                    }
+                    _ => TextIdx::None,
+                },
+            })
+            .unwrap_or(ChildIdx::Start),
         highlight: None,
     }
 }

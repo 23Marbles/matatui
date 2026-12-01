@@ -1,6 +1,8 @@
 use crate::{
     editor::{
-        cursor::Cursor,
+        
+        cursor::{ChildIdx, Cursor, TextIdx},
+       
         event::{self, CharInsertOptions},
     },
     tree::{Atom, ChildRef, ContainerKind, Tree},
@@ -16,7 +18,13 @@ fn backspace_deletes_operator_and_joins_neighbors() {
         root.add_atom(Atom::Operator(crate::tree::OperatorKind::Add));
         root.add_atom(Atom::Text("cd".into()));
 
-        cursor = Cursor::new_raw(root.id(), Some((1, None)));
+        cursor = Cursor::new_raw(
+            root.id(),
+            ChildIdx::Item {
+                child_idx: 1,
+                text_idx: TextIdx::None,
+            },
+        );
         root.handle_event(
             event::Event::Backspace,
             CharInsertOptions::empty(),
@@ -29,7 +37,13 @@ fn backspace_deletes_operator_and_joins_neighbors() {
         Some(ChildRef::Atom(Atom::Text(text))) if text == "abcd"
     ));
     assert_eq!(tree.root().child_count(), 1);
-    assert_eq!(cursor.child_index(), Some((0, Some(1))));
+    assert_eq!(
+        cursor.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(1),
+        }
+    );
 }
 
 #[test]
@@ -39,7 +53,13 @@ fn backspace_removes_an_entire_unicode_grapheme() {
     tree.get_mut_sequence(root_id)
         .unwrap()
         .add_atom(Atom::Text("a👩‍💻z".into()));
-    let mut cursor = Cursor::new_raw(root_id, Some((0, Some(1))));
+    let mut cursor = Cursor::new_raw(
+        root_id,
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(1),
+        },
+    );
 
     tree.get_mut_sequence(root_id).unwrap().handle_event(
         event::Event::Backspace,
@@ -51,7 +71,13 @@ fn backspace_removes_an_entire_unicode_grapheme() {
         tree.root().get_child(0),
         Some(ChildRef::Atom(Atom::Text(text))) if text == "az"
     ));
-    assert_eq!(cursor.child_index(), Some((0, Some(0))));
+    assert_eq!(
+        cursor.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0),
+        }
+    );
 }
 
 #[test]

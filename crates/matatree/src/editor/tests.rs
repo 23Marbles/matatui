@@ -1,4 +1,5 @@
 use super::*;
+use crate::editor::cursor::{ChildIdx, TextIdx};
 use crate::tree::{Atom, ContainerId, ContainerKind, SequenceId};
 
 fn tree_with_fraction() -> (Tree, ContainerId, SequenceId, SequenceId) {
@@ -31,7 +32,7 @@ fn from_tree_starts_cursor_at_root_and_exposes_cursor_sequence() {
     let editor = CursoredTree::from_tree(Tree::new());
 
     assert_eq!(editor.cursor_ref().sequence_id(), editor.tree().root_id());
-    assert_eq!(editor.cursor_ref().child_index(), None);
+    assert_eq!(editor.cursor_ref().child_index(), ChildIdx::Start);
     assert_eq!(editor.sequence_at_cursor().id(), editor.tree().root_id());
 }
 
@@ -50,35 +51,65 @@ fn editor_navigation_enters_and_exits_fraction_sequences() {
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), numerator);
-    assert_eq!(editor.cursor_ref().child_index(), None);
+    assert_eq!(editor.cursor_ref().child_index(), ChildIdx::Start);
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), numerator);
-    assert_eq!(editor.cursor_ref().child_index(), Some((0, Some(0))));
+    assert_eq!(
+        editor.cursor_ref().child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), denominator);
-    assert_eq!(editor.cursor_ref().child_index(), None);
+    assert_eq!(editor.cursor_ref().child_index(), ChildIdx::Start);
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), denominator);
-    assert_eq!(editor.cursor_ref().child_index(), Some((0, Some(0))));
+    assert_eq!(
+        editor.cursor_ref().child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), editor.tree().root_id());
-    assert_eq!(editor.cursor_ref().child_index(), Some((0, None)));
+    assert_eq!(
+        editor.cursor_ref().child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::None
+        }
+    );
 
     editor.move_left();
     assert_eq!(editor.cursor_ref().sequence_id(), denominator);
-    assert_eq!(editor.cursor_ref().child_index(), Some((0, Some(0))));
+    assert_eq!(
+        editor.cursor_ref().child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
 
     editor.move_left();
     assert_eq!(editor.cursor_ref().sequence_id(), denominator);
-    assert_eq!(editor.cursor_ref().child_index(), None);
+    assert_eq!(editor.cursor_ref().child_index(), ChildIdx::Start);
 
     editor.move_left();
     assert_eq!(editor.cursor_ref().sequence_id(), numerator);
-    assert_eq!(editor.cursor_ref().child_index(), Some((0, Some(0))));
+    assert_eq!(
+        editor.cursor_ref().child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
 }
 
 #[test]
@@ -112,7 +143,7 @@ fn backspace_at_fraction_start_flattens_it_and_inside_backspace_edits_text() {
 }
 
 #[test]
-fn backspace_at_denominator_start_flattens_fraction_and_restores_cursor() {
+fn backspace_at_denominator_start_flattens_fraction_and_restores_cursor_ref() {
     let (tree, container_id, _, denominator) = tree_with_fraction();
     let mut editor = CursoredTree::from_tree(tree);
     editor.move_right();
@@ -120,7 +151,7 @@ fn backspace_at_denominator_start_flattens_fraction_and_restores_cursor() {
     editor.move_right();
 
     assert_eq!(editor.cursor_ref().sequence_id(), denominator);
-    assert_eq!(editor.cursor_ref().child_index(), None);
+    assert_eq!(editor.cursor_ref().child_index(), ChildIdx::Start);
     editor.handle_event(event::Event::Backspace);
 
     assert!(editor.tree().get_container(container_id).is_none());
@@ -129,7 +160,13 @@ fn backspace_at_denominator_start_flattens_fraction_and_restores_cursor() {
         Some(crate::tree::ChildRef::Atom(Atom::Text(text))) if text == "ND"
     ));
     assert_eq!(editor.cursor_ref().sequence_id(), editor.tree().root_id());
-    assert_eq!(editor.cursor_ref().child_index(), Some((0, Some(0))));
+    assert_eq!(
+        editor.cursor_ref().child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
 }
 
 #[test]
@@ -158,7 +195,7 @@ fn backspace_at_empty_fraction_start_removes_the_fraction() {
     assert!(editor.tree().get_sequence(denominator).is_none());
     assert_eq!(editor.tree().root().child_count(), 0);
     assert_eq!(editor.cursor_ref().sequence_id(), editor.tree().root_id());
-    assert_eq!(editor.cursor_ref().child_index(), None);
+    assert_eq!(editor.cursor_ref().child_index(), ChildIdx::Start);
 }
 
 fn tree_with_script(
@@ -189,11 +226,17 @@ fn editor_navigation_enters_and_exits_subscript_sequences() {
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), sequence);
-    assert_eq!(editor.cursor_ref().child_index(), None);
+    assert_eq!(editor.cursor_ref().child_index(), ChildIdx::Start);
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), sequence);
-    assert_eq!(editor.cursor_ref().child_index(), Some((0, Some(0))));
+    assert_eq!(
+        editor.cursor_ref().child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), editor.tree().root_id());
@@ -207,11 +250,17 @@ fn editor_navigation_enters_and_exits_superscript_sequences() {
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), sequence);
-    assert_eq!(editor.cursor_ref().child_index(), None);
+    assert_eq!(editor.cursor_ref().child_index(), ChildIdx::Start);
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), sequence);
-    assert_eq!(editor.cursor_ref().child_index(), Some((0, Some(0))));
+    assert_eq!(
+        editor.cursor_ref().child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
 
     editor.move_right();
     assert_eq!(editor.cursor_ref().sequence_id(), editor.tree().root_id());
