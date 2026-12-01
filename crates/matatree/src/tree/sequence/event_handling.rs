@@ -1,7 +1,7 @@
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::editor::{
-    cursor::{Cursor, CursorControl},
+    cursor::{ChildIdx, Cursor, CursorControl},
     event::{self, CharInsertOptions},
 };
 
@@ -21,7 +21,11 @@ impl SequenceMut<'_> {
                 unimplemented!("Should be handled by the editor")
             }
             event::Event::Backspace => {
-                let Some((child_idx, text_idx)) = cursor.child_index() else {
+                let ChildIdx::Item {
+                    child_idx,
+                    text_idx,
+                } = cursor.child_index()
+                else {
                     return;
                 };
 
@@ -34,7 +38,7 @@ impl SequenceMut<'_> {
                         Atom::Text(text) => {
                             let (end_idx, s) = text
                                 .grapheme_indices(true)
-                                .nth(text_idx.expect("A text child should mean a text_idx"))
+                                .nth(text_idx.idx().expect("A text child should mean a text_idx"))
                                 .unwrap();
 
                             text.drain(end_idx..end_idx + s.len());

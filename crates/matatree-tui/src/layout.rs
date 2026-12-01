@@ -7,7 +7,11 @@ mod tests;
 
 use std::cmp::max;
 
-use matatree::{editor::cursor::Cursor, layout::*, tree::*};
+use matatree::{
+    editor::cursor::{ChildIdx, Cursor, TextIdx},
+    layout::*,
+    tree::*,
+};
 
 use crate::layout::{
     atom::layout_atom,
@@ -94,10 +98,10 @@ impl LayoutEngine for RatatuiLayout {
         }
 
         let cursor_child = this_sequence_highlighted
-            .then(|| cursor.and_then(Cursor::child_index))
+            .then(|| cursor.map(Cursor::child_index))
             .flatten();
 
-        let mut cursor_pos = if this_sequence_highlighted && cursor_child.is_none() {
+        let mut cursor_pos = if matches!(cursor_child, None | Some(ChildIdx::Start)) {
             Some((0, measurement.ascent - 1, 1))
         } else {
             None
@@ -126,11 +130,17 @@ impl LayoutEngine for RatatuiLayout {
 
             let child_y = measurement.ascent - res.measurement.ascent;
 
-            if let Some((cursor_idx, text_idx)) = cursor_child {
+            if let Some(ChildIdx::Item {
+                child_idx: cursor_idx,
+                text_idx,
+            }) = cursor_child
+            {
                 if cursor_idx == idx {
                     let (x_text_offset, y_text_offset, height) = match (&res.kind, text_idx) {
-                        (NodeKindRef::Text(_), Some(text_idx)) => (text_idx as i16, None, 1),
-                        (NodeKindRef::Text(_), None) => (0, None, 1),
+                        (NodeKindRef::Text(_), TextIdx::Idx(text_idx)) => {
+                            (text_idx as i16, None, 1)
+                        }
+                        (NodeKindRef::Text(_), TextIdx::None) => (0, None, 1),
                         (NodeKindRef::Operator(_), _) => (
                             if let Some(
                                 ChildRef::Container(_) | ChildRef::Atom(Atom::Operator(_)),
@@ -211,10 +221,10 @@ impl LayoutEngine for RatatuiLayout {
                 denominator,
             } => fraction::layout_fraction(container, cursor, numerator, denominator),
             ContainerKind::SubScript { sequence } => {
-                super_script(container.tree().get_sequence(sequence).unwrap(), cursor, 1)
+                sub_script(container.tree().get_sequence(sequence).unwrap(), cursor, 0)
             }
             ContainerKind::SuperScript { sequence } => {
-                sub_script(container.tree().get_sequence(sequence).unwrap(), cursor, 0)
+                super_script(container.tree().get_sequence(sequence).unwrap(), cursor, 0)
             }
         }
     }

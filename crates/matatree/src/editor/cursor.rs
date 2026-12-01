@@ -22,26 +22,64 @@ pub trait CursorControl {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum ChildIdx {
+    Start,
+    Item { child_idx: usize, text_idx: TextIdx },
+}
+
+impl ChildIdx {
+    pub fn idx(&self) -> Option<usize> {
+        match self {
+            ChildIdx::Start => None,
+            ChildIdx::Item { child_idx, .. } => Some(*child_idx),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum TextIdx {
+    None,
+    Idx(usize),
+}
+
+impl TextIdx {
+    pub fn idx(&self) -> Option<usize> {
+        match self {
+            TextIdx::None => None,
+            TextIdx::Idx(idx) => Some(*idx),
+        }
+    }
+}
+
+impl From<Option<usize>> for TextIdx {
+    fn from(value: Option<usize>) -> Self {
+        match value {
+            Some(idx) => TextIdx::Idx(idx),
+            None => TextIdx::None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 /// The cursor which edits a `Tree`
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Cursor {
     sequence_id: SequenceId,
 
-    child_index: Option<(usize, Option<usize>)>,
+    child_index: ChildIdx,
 }
 
 impl Cursor {
     pub fn new(tree: &Tree) -> Self {
         Self {
             sequence_id: tree.root_id(),
-            child_index: None,
+            child_index: ChildIdx::Start,
         }
     }
 
-    pub(crate) fn new_raw(
-        sequence_id: SequenceId,
-        child_index: Option<(usize, Option<usize>)>,
-    ) -> Self {
+    pub(crate) fn new_raw(sequence_id: SequenceId, child_index: ChildIdx) -> Self {
         Self {
             sequence_id,
             child_index,
@@ -52,7 +90,7 @@ impl Cursor {
         self.sequence_id
     }
 
-    pub fn child_index(&self) -> Option<(usize, Option<usize>)> {
+    pub fn child_index(&self) -> ChildIdx {
         self.child_index
     }
 }

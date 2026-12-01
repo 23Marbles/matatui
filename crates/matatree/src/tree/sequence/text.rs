@@ -1,6 +1,9 @@
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::tree::{Atom, SequenceMut};
+use crate::{
+    editor::cursor::ChildIdx,
+    tree::{Atom, SequenceMut},
+};
 
 pub enum CursorTextMut<'a> {
     MutText {
@@ -14,14 +17,18 @@ pub enum CursorTextMut<'a> {
 }
 
 impl SequenceMut<'_> {
-    pub fn text_around_cursor<'a>(
-        &'a mut self,
-        child_idx: Option<(usize, Option<usize>)>,
-    ) -> CursorTextMut<'a> {
+    pub fn text_around_cursor<'a>(&'a mut self, child_idx: ChildIdx) -> CursorTextMut<'a> {
         // Is the position after the logical cursor, where the visual cursor is
-        let seam = child_idx.map_or((0, 0), |(idx, text_idx)| {
-            text_idx.map_or((idx + 1, 0), |text_idx| (idx, text_idx + 1))
-        });
+        let seam = match child_idx {
+            ChildIdx::Start => (0, 0),
+            ChildIdx::Item {
+                child_idx,
+                text_idx,
+            } => match text_idx {
+                crate::editor::cursor::TextIdx::None => (child_idx + 1, 0),
+                crate::editor::cursor::TextIdx::Idx(text_idx) => (child_idx, text_idx + 1),
+            },
+        };
 
         let Some(child) = self.get_child_mut(seam.0) else {
             return CursorTextMut::NoText { child_idx: seam.0 };

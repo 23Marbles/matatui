@@ -10,7 +10,13 @@ fn rightmost_cursor_uses_grapheme_count_for_unicode() {
 
     let cursor = tree.root().rightmost_cursor();
 
-    assert_eq!(cursor.child_index, Some((0, Some(0))));
+    assert_eq!(
+        cursor.child_index,
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0),
+        }
+    );
 }
 
 #[test]
@@ -27,15 +33,39 @@ fn moving_left_from_operator_lands_on_last_text_grapheme() {
     let cursor = root.move_right(Cursor::new(&tree)).unwrap();
     let cursor = root.move_right(cursor).unwrap();
     let cursor = root.move_right(cursor).unwrap();
-    assert_eq!(cursor.child_index, Some((1, None)));
+    assert_eq!(
+        cursor.child_index,
+        ChildIdx::Item {
+            child_idx: 1,
+            text_idx: TextIdx::None
+        }
+    );
 
     let cursor = root.move_left(cursor).unwrap();
-    assert_eq!(cursor.child_index, Some((0, Some(1))));
+    assert_eq!(
+        cursor.child_index,
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(1)
+        }
+    );
 
     let cursor = root.move_right(cursor).unwrap();
-    assert_eq!(cursor.child_index, Some((1, None)));
+    assert_eq!(
+        cursor.child_index,
+        ChildIdx::Item {
+            child_idx: 1,
+            text_idx: TextIdx::None
+        }
+    );
     let cursor = root.move_right(cursor).unwrap();
-    assert_eq!(cursor.child_index, Some((2, Some(0))));
+    assert_eq!(
+        cursor.child_index,
+        ChildIdx::Item {
+            child_idx: 2,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
 }
 
 #[test]
@@ -53,12 +83,33 @@ fn movement_steps_through_unicode_graphemes_and_stops_at_root_edges() {
     let first = root.move_right(start).unwrap();
     let second = root.move_right(first).unwrap();
     let third = root.move_right(second).unwrap();
-    assert_eq!(first.child_index(), Some((0, Some(0))));
-    assert_eq!(second.child_index(), Some((0, Some(1))));
-    assert_eq!(third.child_index(), Some((0, Some(2))));
+    assert_eq!(
+        first.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
+    assert_eq!(
+        second.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(1)
+        }
+    );
+    assert_eq!(
+        third.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(2)
+        }
+    );
     assert!(root.move_right(third).is_none());
     assert_eq!(
         root.move_left(third).unwrap().child_index(),
-        Some((0, Some(1)))
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(1),
+        }
     );
 }

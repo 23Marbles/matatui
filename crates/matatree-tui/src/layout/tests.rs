@@ -16,7 +16,9 @@ fn tree_with_script(
         .unwrap();
     let kind = tree.get_container(container_id).unwrap().kind().clone();
     let sequence = match &kind {
-        ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => *sequence,
+        ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
+            *sequence
+        }
         _ => panic!("Expected script"),
     };
     tree.get_mut_sequence(sequence)

@@ -92,7 +92,11 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
         .unwrap()
         .add_container(|[sequence]| ContainerKind::super_script([sequence]))
         .unwrap();
-    let superscript_sequence = match superscript_tree.get_container(superscript_id).unwrap().kind() {
+    let superscript_sequence = match superscript_tree
+        .get_container(superscript_id)
+        .unwrap()
+        .kind()
+    {
         ContainerKind::SuperScript { sequence } => *sequence,
         _ => panic!("Expected superscript"),
     };

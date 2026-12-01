@@ -1,5 +1,8 @@
 use crate::{
-    editor::{cursor::Cursor, event},
+    editor::{
+        cursor::{ChildIdx, Cursor, TextIdx},
+        event,
+    },
     tree::{Atom, ChildRef, ContainerId, ContainerKind, SequenceId, Tree},
 };
 
@@ -112,7 +115,7 @@ fn assert_backspace_at_fraction_start(
         CursorSide::Numerator => numerator,
         CursorSide::Denominator => denominator,
     };
-    let mut cursor = Cursor::new_raw(sequence_id, None);
+    let mut cursor = Cursor::new_raw(sequence_id, ChildIdx::Start);
 
     let result = tree
         .get_mut_container(container_id)
@@ -562,7 +565,13 @@ fn assert_inside_backspace_is_forwarded(side: CursorSide) {
         CursorSide::Numerator => numerator,
         CursorSide::Denominator => denominator,
     };
-    let mut cursor = Cursor::new_raw(sequence_id, Some((0, Some(0))));
+    let mut cursor = Cursor::new_raw(
+        sequence_id,
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0),
+        },
+    );
 
     let result = tree
         .get_mut_container(container_id)
@@ -574,7 +583,13 @@ fn assert_inside_backspace_is_forwarded(side: CursorSide) {
     assert_eq!(tree.get_sequence(numerator).unwrap().child_count(), 1);
     assert_eq!(tree.get_sequence(denominator).unwrap().child_count(), 1);
     assert_eq!(cursor.sequence_id(), sequence_id);
-    assert_eq!(cursor.child_index(), Some((0, Some(0))));
+    assert_eq!(
+        cursor.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
 }
 
 #[test]
@@ -597,7 +612,13 @@ fn assert_operator_backspace_is_forwarded(side: CursorSide) {
     tree.get_mut_sequence(sequence_id)
         .unwrap()
         .add_atom(Atom::Operator(crate::tree::OperatorKind::Add));
-    let mut cursor = Cursor::new_raw(sequence_id, Some((0, None)));
+    let mut cursor = Cursor::new_raw(
+        sequence_id,
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::None,
+        },
+    );
     let result = tree
         .get_mut_container(container_id)
         .unwrap()
@@ -607,7 +628,13 @@ fn assert_operator_backspace_is_forwarded(side: CursorSide) {
     assert!(tree.get_container(container_id).is_some());
     assert_eq!(tree.get_sequence(sequence_id).unwrap().child_count(), 1);
     assert_eq!(cursor.sequence_id(), sequence_id);
-    assert_eq!(cursor.child_index(), Some((0, None)));
+    assert_eq!(
+        cursor.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::None
+        }
+    );
 }
 
 #[test]
@@ -625,7 +652,7 @@ fn backspace_with_a_cursor_outside_the_fraction_is_forwarded() {
     let (mut tree, container_id, numerator, denominator) =
         make_fraction(true, true, vec![], vec![]);
     let root_id = tree.root_id();
-    let mut cursor = Cursor::new_raw(root_id, None);
+    let mut cursor = Cursor::new_raw(root_id, ChildIdx::Start);
 
     let result = tree
         .get_mut_container(container_id)
@@ -637,7 +664,7 @@ fn backspace_with_a_cursor_outside_the_fraction_is_forwarded() {
     assert!(tree.get_sequence(numerator).is_some());
     assert!(tree.get_sequence(denominator).is_some());
     assert_eq!(cursor.sequence_id(), root_id);
-    assert_eq!(cursor.child_index(), None);
+    assert_eq!(cursor.child_index(), ChildIdx::Start);
 }
 
 fn assert_backspace_flattens_fraction_inside_parent(parent_in_denominator: bool) {
@@ -683,7 +710,7 @@ fn assert_backspace_flattens_fraction_inside_parent(parent_in_denominator: bool)
     tree.get_mut_sequence(denominator)
         .unwrap()
         .add_atom(Atom::Text("D".into()));
-    let mut cursor = Cursor::new_raw(numerator, None);
+    let mut cursor = Cursor::new_raw(numerator, ChildIdx::Start);
 
     let result = tree
         .get_mut_container(inner_id)
@@ -741,7 +768,7 @@ fn flattening_fraction_preserves_neighboring_fraction_containers() {
     tree.get_mut_sequence(denominator)
         .unwrap()
         .add_atom(Atom::Text("D".into()));
-    let mut cursor = Cursor::new_raw(numerator, None);
+    let mut cursor = Cursor::new_raw(numerator, ChildIdx::Start);
 
     let result = tree
         .get_mut_container(target_id)
@@ -785,7 +812,7 @@ fn flattening_fraction_preserves_mixed_children_in_order() {
     tree.get_mut_sequence(denominator)
         .unwrap()
         .add_atom(Atom::Operator(crate::tree::OperatorKind::Sub));
-    let mut cursor = Cursor::new_raw(numerator, None);
+    let mut cursor = Cursor::new_raw(numerator, ChildIdx::Start);
 
     let result = tree
         .get_mut_container(container_id)
@@ -818,7 +845,7 @@ fn flattening_fraction_preserves_mixed_children_in_order() {
 fn flattening_fraction_restores_numerator_cursor_to_previous_grapheme() {
     let (mut tree, container_id, numerator, _) =
         make_fraction(true, false, vec![Atom::Text("é".into())], vec![]);
-    let mut cursor = Cursor::new_raw(numerator, None);
+    let mut cursor = Cursor::new_raw(numerator, ChildIdx::Start);
 
     let result = tree
         .get_mut_container(container_id)
@@ -830,7 +857,13 @@ fn flattening_fraction_restores_numerator_cursor_to_previous_grapheme() {
         tree.root().get_child(0),
         Some(ChildRef::Atom(Atom::Text(text))) if text == "éN"
     ));
-    assert_eq!(cursor.child_index(), Some((0, Some(0))));
+    assert_eq!(
+        cursor.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0)
+        }
+    );
 }
 
 #[test]
@@ -843,7 +876,7 @@ fn flattening_fraction_restores_denominator_cursor_to_previous_grapheme() {
     tree.get_mut_sequence(denominator)
         .unwrap()
         .add_atom(Atom::Text("def".into()));
-    let mut cursor = Cursor::new_raw(denominator, None);
+    let mut cursor = Cursor::new_raw(denominator, ChildIdx::Start);
 
     let result = tree
         .get_mut_container(container_id)
@@ -855,14 +888,20 @@ fn flattening_fraction_restores_denominator_cursor_to_previous_grapheme() {
         tree.root().get_child(0),
         Some(ChildRef::Atom(Atom::Text(text))) if text == "abcdef"
     ));
-    assert_eq!(cursor.child_index(), Some((0, Some(2))));
+    assert_eq!(
+        cursor.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(2)
+        }
+    );
 }
 
 #[test]
 fn flattening_fraction_restores_denominator_cursor_after_parent_text_join() {
     let (mut tree, container_id, _, denominator) =
         make_fraction(true, true, vec![Atom::Text("P".into())], vec![]);
-    let mut cursor = Cursor::new_raw(denominator, None);
+    let mut cursor = Cursor::new_raw(denominator, ChildIdx::Start);
 
     let result = tree
         .get_mut_container(container_id)
@@ -874,7 +913,13 @@ fn flattening_fraction_restores_denominator_cursor_after_parent_text_join() {
         tree.root().get_child(0),
         Some(ChildRef::Atom(Atom::Text(text))) if text == "PND"
     ));
-    assert_eq!(cursor.child_index(), Some((0, Some(1))));
+    assert_eq!(
+        cursor.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(1)
+        }
+    );
 }
 
 #[test]
@@ -894,7 +939,7 @@ fn flattening_fraction_restores_denominator_cursor_to_previous_child() {
     tree.get_mut_sequence(denominator)
         .unwrap()
         .add_atom(Atom::Text("text".into()));
-    let mut cursor = Cursor::new_raw(denominator, None);
+    let mut cursor = Cursor::new_raw(denominator, ChildIdx::Start);
 
     let result = tree
         .get_mut_container(container_id)
@@ -902,7 +947,13 @@ fn flattening_fraction_restores_denominator_cursor_to_previous_child() {
         .handle_event(event::Event::Backspace, &mut cursor);
 
     assert!(result.is_none());
-    assert_eq!(cursor.child_index(), Some((1, None)));
+    assert_eq!(
+        cursor.child_index(),
+        ChildIdx::Item {
+            child_idx: 1,
+            text_idx: TextIdx::None
+        }
+    );
     assert!(matches!(
         tree.root().get_child(1),
         Some(ChildRef::Atom(Atom::Operator(
@@ -920,7 +971,7 @@ fn flattening_fraction_with_nested_fraction_children_keeps_them_in_parent() {
         .unwrap()
         .add_container(ContainerKind::fraction)
         .unwrap();
-    let mut cursor = Cursor::new_raw(numerator, None);
+    let mut cursor = Cursor::new_raw(numerator, ChildIdx::Start);
 
     let result = tree
         .get_mut_container(container_id)
@@ -955,14 +1006,18 @@ fn coalesce_text(atoms: Vec<Atom>) -> Vec<Atom> {
 }
 
 fn assert_cursor_is_valid(tree: &Tree, cursor: Cursor) {
-    if let Some((child_index, text_index)) = cursor.child_index() {
+    if let ChildIdx::Item {
+        child_idx: child_index,
+        text_idx: text_index,
+    } = cursor.child_index()
+    {
         let child = tree
             .root()
             .get_child(child_index)
             .expect("cursor child index must exist");
         match child {
             ChildRef::Atom(Atom::Text(text)) => {
-                if let Some(text_index) = text_index {
+                if let TextIdx::Idx(text_index) = text_index {
                     assert!(
                         text_index < text.chars().count(),
                         "cursor text index must be within its text child"
@@ -970,7 +1025,7 @@ fn assert_cursor_is_valid(tree: &Tree, cursor: Cursor) {
                 }
             }
             ChildRef::Atom(Atom::Operator(_)) | ChildRef::Container(_) => {
-                assert!(text_index.is_none());
+                assert_eq!(text_index, TextIdx::None);
             }
         }
     }
@@ -990,7 +1045,7 @@ fn flatten_sequences_replaces_fraction_and_joins_text_on_both_sides() {
     tree.get_mut_sequence(denominator)
         .unwrap()
         .add_atom(Atom::Text("D".into()));
-    let mut cursor = Cursor::new_raw(numerator, None);
+    let mut cursor = Cursor::new_raw(numerator, ChildIdx::Start);
 
     super::flatten::flatten_sequences(tree.get_mut_container(container_id).unwrap(), &mut cursor);
 
@@ -1020,7 +1075,7 @@ fn flatten_sequences_works_when_fraction_is_at_end_of_parent() {
     tree.get_mut_sequence(denominator)
         .unwrap()
         .add_atom(Atom::Text("D".into()));
-    let mut cursor = Cursor::new_raw(numerator, None);
+    let mut cursor = Cursor::new_raw(numerator, ChildIdx::Start);
 
     super::flatten::flatten_sequences(tree.get_mut_container(container_id).unwrap(), &mut cursor);
 
@@ -1043,12 +1098,24 @@ fn flatten_sequences_maps_cursor_to_first_child_without_left_neighbor() {
     tree.get_mut_sequence(numerator)
         .unwrap()
         .add_atom(Atom::Text("N".into()));
-    let mut cursor = Cursor::new_raw(numerator, Some((0, Some(0))));
+    let mut cursor = Cursor::new_raw(
+        numerator,
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0),
+        },
+    );
 
     super::flatten::flatten_sequences(tree.get_mut_container(container_id).unwrap(), &mut cursor);
 
     assert_eq!(cursor.sequence_id(), tree.root_id());
-    assert_eq!(cursor.child_index(), Some((0, Some(0))));
+    assert_eq!(
+        cursor.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(0),
+        }
+    );
 }
 
 #[test]
@@ -1065,10 +1132,22 @@ fn flatten_sequences_maps_parent_cursor_when_right_text_is_joined() {
     tree.get_mut_sequence(denominator)
         .unwrap()
         .add_atom(Atom::Text("D".into()));
-    let mut cursor = Cursor::new_raw(tree.root_id(), Some((2, Some(0))));
+    let mut cursor = Cursor::new_raw(
+        tree.root_id(),
+        ChildIdx::Item {
+            child_idx: 2,
+            text_idx: TextIdx::Idx(0),
+        },
+    );
 
     super::flatten::flatten_sequences(tree.get_mut_container(container_id).unwrap(), &mut cursor);
 
     assert_eq!(cursor.sequence_id(), tree.root_id());
-    assert_eq!(cursor.child_index(), Some((0, Some(3))));
+    assert_eq!(
+        cursor.child_index(),
+        ChildIdx::Item {
+            child_idx: 0,
+            text_idx: TextIdx::Idx(3),
+        }
+    );
 }
