@@ -101,11 +101,12 @@ impl LayoutEngine for RatatuiLayout {
             .then(|| cursor.map(Cursor::child_index))
             .flatten();
 
-        let mut cursor_pos = if matches!(cursor_child, None | Some(ChildIdx::Start)) {
-            Some((0, measurement.ascent - 1, 1))
-        } else {
-            None
-        };
+        let mut cursor_pos =
+            if this_sequence_highlighted && matches!(cursor_child, None | Some(ChildIdx::Start)) {
+                Some((0, measurement.ascent - 1, 1))
+            } else {
+                None
+            };
 
         let mut positioned_children = Vec::with_capacity(results.len());
         let mut current_x_pos: i16 = 0;

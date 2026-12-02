@@ -1,4 +1,5 @@
 use matatree::{
+    editor::{CursoredTree, Editor},
     layout::LayoutEngine,
     render::Renderer,
     tree::{Atom, ContainerKind, Tree},
@@ -121,4 +122,103 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
     );
     assert_eq!(superscript_buf.cell((0, 1)).unwrap().symbol(), "x");
     assert_eq!(superscript_buf.cell((2, 0)).unwrap().symbol(), "3");
+}
+
+#[test]
+fn places_cursor_at_text_boundaries() {
+    let mut tree = Tree::new();
+    tree.get_mut_sequence(tree.root_id())
+        .unwrap()
+        .add_atom(Atom::Text("abc".into()));
+
+    let mut cursored_tree = CursoredTree::from_tree(tree);
+    let layout = RatatuiLayout::layout_sequence(
+        cursored_tree.tree().root(),
+        Some(cursored_tree.cursor_ref()),
+    );
+    assert_eq!(layout.cursor_pos, Some((0, 0, 1)));
+
+    for _ in 0..3 {
+        cursored_tree.move_right();
+    }
+    let layout = RatatuiLayout::layout_sequence(
+        cursored_tree.tree().root(),
+        Some(cursored_tree.cursor_ref()),
+    );
+    assert_eq!(layout.cursor_pos, Some((3, 0, 1)));
+}
+
+#[test]
+fn places_cursor_in_a_fraction_after_the_fraction() {
+    let mut tree = Tree::new();
+    let fraction_id = {
+        let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+        root.add_container(ContainerKind::fraction).unwrap()
+    };
+    let (numerator, denominator) = match tree.get_container(fraction_id).unwrap().kind() {
+        ContainerKind::Fraction {
+            numerator,
+            denominator,
+        } => (*numerator, *denominator),
+        _ => panic!("Expected fraction"),
+    };
+    tree.get_mut_sequence(numerator)
+        .unwrap()
+        .add_atom(Atom::Text("x".into()));
+    tree.get_mut_sequence(denominator)
+        .unwrap()
+        .add_atom(Atom::Text("3".into()));
+
+    let mut cursored_tree = CursoredTree::from_tree(tree);
+    for _ in 0..5 {
+        cursored_tree.move_right();
+    }
+
+    let layout = RatatuiLayout::layout_sequence(
+        cursored_tree.tree().root(),
+        Some(cursored_tree.cursor_ref()),
+    );
+    assert_eq!(layout.cursor_pos, Some((5, 0, 3)));
+}
+
+#[test]
+fn places_cursor_in_subscript_and_superscript_regions() {
+    for (kind, expected) in [
+        (
+            ContainerKind::sub_script
+                as fn([matatree::tree::SequenceId; 1_usize]) -> matatree::tree::ContainerKind,
+            Some((2, 1, 1)),
+        ),
+        (
+            ContainerKind::super_script
+                as fn([matatree::tree::SequenceId; 1_usize]) -> matatree::tree::ContainerKind,
+            Some((2, 0, 1)),
+        ),
+    ] {
+        let mut tree = Tree::new();
+        let container_id = {
+            let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+            root.add_atom(Atom::Text("x".into()));
+            root.add_container(kind).unwrap()
+        };
+        let sequence = match tree.get_container(container_id).unwrap().kind() {
+            ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
+                *sequence
+            }
+            _ => panic!("Expected script"),
+        };
+        tree.get_mut_sequence(sequence)
+            .unwrap()
+            .add_atom(Atom::Text("2".into()));
+
+        let mut cursored_tree = CursoredTree::from_tree(tree);
+        cursored_tree.move_right();
+        cursored_tree.move_right();
+
+        let layout = RatatuiLayout::layout_sequence(
+            cursored_tree.tree().root(),
+            Some(cursored_tree.cursor_ref()),
+        );
+        assert_eq!(layout.cursor_pos, expected);
+    }
 }
