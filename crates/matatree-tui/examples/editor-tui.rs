@@ -29,7 +29,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     modifiers,
                     kind,
                     ..
-                }) if modifiers.contains(KeyModifiers::CONTROL) && !kind.is_release() => {
+                }) if modifiers.contains(KeyModifiers::ALT) && !kind.is_release() => {
                     editor.move_right();
                 }
                 Event::Key(KeyEvent {
@@ -37,7 +37,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     modifiers,
                     kind,
                     ..
-                }) if modifiers.contains(KeyModifiers::CONTROL) && !kind.is_release() => {
+                }) if modifiers.contains(KeyModifiers::ALT) && !kind.is_release() => {
                     editor.move_left();
                 }
                 event => editor.handle_event(event),

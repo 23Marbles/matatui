@@ -1,17 +1,20 @@
 pub(crate) mod layout;
 pub(crate) mod render;
 
+use bitflags::bitflags_match;
 use matatree::{
     editor::{
         CursoredTree, Editor,
-        event::{CharInsertOptions, CursorDirection, Event as MatatreeEvent, InsertItem},
+        event::{
+            CharInsertOptions, CursorDirection, CursorModifiers, Event as MatatreeEvent, InsertItem,
+        },
     },
     layout::LayoutEngine,
     render::Renderer,
     tree::Tree,
 };
 use ratatui::{
-    crossterm::event::{Event, KeyCode},
+    crossterm::event::{Event, KeyCode, KeyModifiers},
     layout::Rect,
 };
 
@@ -94,9 +97,21 @@ impl Editor for RatatuiEditor {
             Event::Key(key_event) if !key_event.is_release() => match key_event.code {
                 KeyCode::Left => MatatreeEvent::MoveCursorLogical {
                     direction: CursorDirection::Left,
+                    modifiers: bitflags_match!(key_event.modifiers, {
+                        KeyModifiers::CONTROL | KeyModifiers::SHIFT => CursorModifiers::JUMP | CursorModifiers::SELECT,
+                        KeyModifiers::SHIFT =>  CursorModifiers::SELECT,
+                        KeyModifiers::CONTROL => CursorModifiers::JUMP,
+                        _ => CursorModifiers::empty(),
+                    }),
                 },
                 KeyCode::Right => MatatreeEvent::MoveCursorLogical {
                     direction: CursorDirection::Right,
+                    modifiers: bitflags_match!(key_event.modifiers, {
+                        KeyModifiers::CONTROL | KeyModifiers::SHIFT => CursorModifiers::JUMP | CursorModifiers::SELECT,
+                        KeyModifiers::SHIFT =>  CursorModifiers::SELECT,
+                        KeyModifiers::CONTROL => CursorModifiers::JUMP,
+                        _ => CursorModifiers::empty(),
+                    }),
                 },
                 KeyCode::Backspace => MatatreeEvent::Backspace,
                 KeyCode::Char('/') => MatatreeEvent::Insert(InsertItem::Fraction),

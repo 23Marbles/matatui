@@ -76,7 +76,7 @@ impl DebugApp {
                     modifiers,
                     kind,
                     ..
-                }) if modifiers.contains(KeyModifiers::CONTROL) && !kind.is_release() => {
+                }) if modifiers.contains(KeyModifiers::ALT) && !kind.is_release() => {
                     self.editor.move_right();
                 }
                 Event::Key(KeyEvent {
@@ -84,7 +84,7 @@ impl DebugApp {
                     modifiers,
                     kind,
                     ..
-                }) if modifiers.contains(KeyModifiers::CONTROL) && !kind.is_release() => {
+                }) if modifiers.contains(KeyModifiers::ALT) && !kind.is_release() => {
                     self.editor.move_left();
                 }
                 event => self.editor.handle_event(event),

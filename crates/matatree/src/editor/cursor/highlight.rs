@@ -10,3 +10,12 @@ pub struct HighlightPath {
     anchor_pos: ChildIdx,
     path: Vec<(ContainerId, SequenceId)>,
 }
+
+impl HighlightPath {
+    pub fn from_anchor_pos(anchor_pos: ChildIdx) -> Self {
+        Self {
+            anchor_pos,
+            path: Vec::new(),
+        }
+    }
+}

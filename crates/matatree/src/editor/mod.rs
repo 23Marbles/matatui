@@ -5,7 +5,10 @@ pub mod event;
 mod tests;
 
 use crate::{
-    editor::{cursor::Cursor, event::CharInsertOptions},
+    editor::{
+        cursor::Cursor,
+        event::{CharInsertOptions, CursorModifiers},
+    },
     layout::{LayoutEngine, MeasurementResult},
     render::{RenderContext, Renderer},
     tree::{SequenceMut, SequenceRef, Tree},
@@ -73,9 +76,28 @@ impl CursoredTree {
         char_insertion_options: CharInsertOptions,
     ) {
         match event {
-            event::Event::MoveCursorLogical { direction } => match direction {
-                event::CursorDirection::Left => self.move_left(),
-                event::CursorDirection::Right => self.move_right(),
+            event::Event::MoveCursorLogical {
+                direction,
+                modifiers,
+            } => match direction {
+                event::CursorDirection::Left => match (
+                    modifiers.contains(CursorModifiers::JUMP),
+                    modifiers.contains(CursorModifiers::SELECT),
+                ) {
+                    (true, true) => self.selection_jump_left(),
+                    (true, false) => self.jump_left(),
+                    (false, true) => self.selection_move_left(),
+                    (false, false) => self.move_left(),
+                },
+                event::CursorDirection::Right => match (
+                    modifiers.contains(CursorModifiers::JUMP),
+                    modifiers.contains(CursorModifiers::SELECT),
+                ) {
+                    (true, true) => self.selection_jump_right(),
+                    (true, false) => self.jump_right(),
+                    (false, true) => self.selection_move_right(),
+                    (false, false) => self.move_right(),
+                },
             },
             event => {
                 let (tree, cursor) = (&mut self.tree, &mut self.cursor);

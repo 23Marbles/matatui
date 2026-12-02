@@ -11,8 +11,18 @@ bitflags! {
     }
 }
 
+bitflags! {
+    pub struct CursorModifiers: u8 {
+        const SELECT = 1;
+        const JUMP = 2;
+    }
+}
+
 pub enum Event {
-    MoveCursorLogical { direction: CursorDirection },
+    MoveCursorLogical {
+        direction: CursorDirection,
+        modifiers: CursorModifiers,
+    },
     Backspace,
     Delete,
     Insert(InsertItem),

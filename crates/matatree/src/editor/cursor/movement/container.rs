@@ -4,6 +4,7 @@ use crate::tree::{Atom, ChildRef, ContainerKind, ContainerRef};
 use super::super::{Cursor, CursorControl};
 use super::text_grapheme_count;
 
+/// Only used by SequenceRef<'_>
 impl CursorControl for ContainerRef<'_> {
     fn move_left(&self, cursor: Cursor) -> Option<Cursor> {
         let child_id = cursor.sequence_id();
@@ -61,6 +62,42 @@ impl CursorControl for ContainerRef<'_> {
         }
     }
 
+    fn jump_left(&self, cursor: Cursor) -> Option<Cursor> {
+        let child_id = cursor.sequence_id();
+
+        if match self.kind() {
+            ContainerKind::Fraction {
+                numerator,
+                denominator,
+            } => numerator == &child_id || denominator == &child_id,
+            ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
+                sequence == &child_id
+            }
+        } {
+            Some(get_left_of_container(self))
+        } else {
+            None
+        }
+    }
+
+    fn jump_right(&self, cursor: Cursor) -> Option<Cursor> {
+        let child_id = cursor.sequence_id();
+
+        if match self.kind() {
+            ContainerKind::Fraction {
+                numerator,
+                denominator,
+            } => numerator == &child_id || denominator == &child_id,
+            ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
+                sequence == &child_id
+            }
+        } {
+            Some(get_right_of_container(self))
+        } else {
+            None
+        }
+    }
+
     fn leftmost_cursor(&self) -> Cursor {
         let sequence = match self.kind() {
             ContainerKind::Fraction {
@@ -71,8 +108,11 @@ impl CursorControl for ContainerRef<'_> {
             | ContainerKind::SuperScript { sequence } => *sequence,
         };
 
-        let sequence = self.tree().get_sequence(sequence).unwrap();
-        sequence.leftmost_cursor()
+        Cursor {
+            sequence_id: sequence,
+            child_index: ChildIdx::Start,
+            highlight: None,
+        }
     }
 
     fn rightmost_cursor(&self) -> Cursor {

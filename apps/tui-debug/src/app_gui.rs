@@ -100,7 +100,7 @@ impl DebugApp {
                     modifiers,
                     kind,
                     ..
-                }) if modifiers.contains(KeyModifiers::CONTROL) && !kind.is_release() => {
+                }) if modifiers.contains(KeyModifiers::ALT) && !kind.is_release() => {
                     self.cached_editor.move_right();
                 }
                 Event::Key(KeyEvent {
@@ -108,7 +108,7 @@ impl DebugApp {
                     modifiers,
                     kind,
                     ..
-                }) if modifiers.contains(KeyModifiers::CONTROL) && !kind.is_release() => {
+                }) if modifiers.contains(KeyModifiers::ALT) && !kind.is_release() => {
                     self.cached_editor.move_left();
                 }
                 event => {
