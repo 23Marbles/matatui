@@ -16,10 +16,10 @@ pub trait CursorControl {
     fn move_right(&self, cursor: Cursor) -> Option<Cursor>;
 
     /// Get the leftmost cursor position
-    fn leftmost_cursor(&self) -> Cursor;
+    fn leftmost_cursor(&self) -> CursorPos;
 
     /// Get the rightmost cursor position
-    fn rightmost_cursor(&self) -> Cursor;
+    fn rightmost_cursor(&self) -> CursorPos;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -64,6 +64,14 @@ impl From<Option<usize>> for TextIdx {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct CursorPos {
+    sequence_id: SequenceId,
+
+    child_index: ChildIdx,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 /// The cursor which edits a `Tree`
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Cursor {
@@ -80,6 +88,41 @@ impl Cursor {
             sequence_id: tree.root_id(),
             child_index: ChildIdx::Start,
             highlight: None,
+        }
+    }
+
+    pub fn pos(&self) -> CursorPos {
+        CursorPos {
+            sequence_id: self.sequence_id,
+            child_index: self.child_index,
+        }
+    }
+
+    fn with_pos(self, cursor_pos: CursorPos) -> Self {
+        Self {
+            sequence_id: cursor_pos.sequence_id,
+            child_index: cursor_pos.child_index,
+            ..self
+        }
+    }
+
+    fn with_index(self, child_index: ChildIdx) -> Self {
+        Self {
+            child_index,
+            ..self
+        }
+    }
+
+    pub fn from_parts(cursor_pos: CursorPos, highlight: Option<HighlightPath>) -> Self {
+        let CursorPos {
+            sequence_id,
+            child_index,
+        } = cursor_pos;
+
+        Self {
+            sequence_id,
+            child_index,
+            highlight,
         }
     }
 

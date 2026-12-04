@@ -19,13 +19,13 @@ pub(super) fn handle_delete(
             numerator,
             denominator,
         } => {
-            *cursor
+            cursor.pos()
                 == container
                     .tree()
                     .get_sequence(*numerator)
                     .unwrap()
                     .rightmost_cursor()
-                || *cursor
+                || cursor.pos()
                     == container
                         .tree()
                         .get_sequence(*denominator)
@@ -33,7 +33,7 @@ pub(super) fn handle_delete(
                         .rightmost_cursor()
         }
         ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
-            *cursor
+            cursor.pos()
                 == container
                     .tree
                     .get_sequence(*sequence)
