@@ -1,4 +1,4 @@
-use crate::editor::cursor::{ChildIdx, TextIdx};
+use crate::editor::cursor::{ChildIdx, CursorPos, TextIdx};
 use crate::tree::{Atom, ChildRef, SequenceRef};
 
 use super::super::{Cursor, CursorControl};
@@ -10,13 +10,11 @@ impl CursorControl for SequenceRef<'_> {
             return None;
         }
 
-        let mut move_cursor_to_prev_child = false;
-
         match &mut cursor.child_index {
             ChildIdx::Item {
                 text_idx: TextIdx::Idx(0),
                 ..
-            } => move_cursor_to_prev_child = true,
+            } => (),
             ChildIdx::Item {
                 text_idx: TextIdx::Idx(text_idx),
                 ..
@@ -25,26 +23,35 @@ impl CursorControl for SequenceRef<'_> {
                 child_idx,
                 text_idx: TextIdx::None,
             } => match self.get_child(*child_idx).unwrap() {
-                ChildRef::Atom(_) => move_cursor_to_prev_child = true,
-                ChildRef::Container(container_ref) => cursor = container_ref.rightmost_cursor(),
+                ChildRef::Atom(_) => (),
+                ChildRef::Container(container_ref) => {
+                    if let Some(seq_id) = cursor
+                        .highlight
+                        .as_mut()
+                        .and_then(|h| h.try_descend(container_ref.id()))
+                    {
+                        return Some(cursor.with_pos(
+                            self.tree().get_sequence(seq_id).unwrap().rightmost_cursor(),
+                        ));
+                    } else {
+                        return Some(cursor.with_pos(container_ref.rightmost_cursor()));
+                    }
+                }
             },
             ChildIdx::Start => {
                 let parent = self.parent()?;
-                cursor = parent.move_left(cursor)?;
+                return parent.move_left(cursor);
             }
         };
 
-        if move_cursor_to_prev_child && cursor.child_index.idx() == Some(0) {
-            return Some(Cursor {
-                child_index: ChildIdx::Start,
-                ..cursor
-            });
+        if cursor.child_index.idx() == Some(0) {
+            return Some(cursor.with_index(ChildIdx::Start));
         }
 
-        if let Some(ChildIdx::Item {
+        if let ChildIdx::Item {
             child_idx,
             text_idx,
-        }) = move_cursor_to_prev_child.then_some(&mut cursor.child_index)
+        } = &mut cursor.child_index
         {
             *child_idx -= 1;
 
@@ -96,24 +103,33 @@ impl CursorControl for SequenceRef<'_> {
                 let next_child = self.get_child(next_idx).unwrap();
 
                 match next_child {
-                    ChildRef::Atom(atom) => Some(Cursor {
-                        child_index: ChildIdx::Item {
-                            child_idx: next_idx,
-                            text_idx: match atom {
-                                Atom::Text(_) => TextIdx::Idx(0),
-                                Atom::Operator(_) => TextIdx::None,
-                            },
+                    ChildRef::Atom(atom) => Some(cursor.with_index(ChildIdx::Item {
+                        child_idx: next_idx,
+                        text_idx: match atom {
+                            Atom::Text(_) => TextIdx::Idx(0),
+                            Atom::Operator(_) => TextIdx::None,
                         },
-                        ..cursor
-                    }),
-                    ChildRef::Container(container_ref) => Some(container_ref.leftmost_cursor()),
+                    })),
+                    ChildRef::Container(container_ref) => {
+                        if let Some(seq_id) = cursor
+                            .highlight
+                            .as_mut()
+                            .and_then(|h| h.try_descend(container_ref.id()))
+                        {
+                            return Some(cursor.with_pos(
+                                self.tree().get_sequence(seq_id).unwrap().leftmost_cursor(),
+                            ));
+                        } else {
+                            return Some(cursor.with_pos(container_ref.leftmost_cursor()));
+                        }
+                    }
                 }
             }
             (false, _) => Some(cursor),
         }
     }
 
-    fn jump_left(&self, cursor: Cursor) -> Option<Cursor> {
+    fn jump_left(&self, mut cursor: Cursor) -> Option<Cursor> {
         if self.id() != cursor.sequence_id {
             return None;
         };
@@ -124,19 +140,28 @@ impl CursorControl for SequenceRef<'_> {
                 ..cursor
             }),
             ChildIdx::Item { child_idx, .. } => {
+                if let Some(ChildRef::Container(container)) = self.get_child(child_idx)
+                    && let Some(seq_id) = cursor
+                        .highlight
+                        .as_mut()
+                        .and_then(|h| h.try_descend(container.id()))
+                {
+                    return Some(
+                        cursor
+                            .with_pos(self.tree().get_sequence(seq_id).unwrap().rightmost_cursor()),
+                    );
+                };
+
                 let new_child_idx = child_idx - 1;
 
-                Some(Cursor {
-                    child_index: ChildIdx::Item {
-                        child_idx: new_child_idx,
-                        text_idx: if let Some(child) = self.get_child(new_child_idx) {
-                            get_text_end_idx(child)
-                        } else {
-                            TextIdx::None
-                        },
+                Some(cursor.with_index(ChildIdx::Item {
+                    child_idx: new_child_idx,
+                    text_idx: if let Some(child) = self.get_child(new_child_idx) {
+                        get_text_end_idx(child)
+                    } else {
+                        TextIdx::None
                     },
-                    ..cursor
-                })
+                }))
             }
             ChildIdx::Start => {
                 let parent = self.parent()?;
@@ -145,7 +170,7 @@ impl CursorControl for SequenceRef<'_> {
         }
     }
 
-    fn jump_right(&self, cursor: Cursor) -> Option<Cursor> {
+    fn jump_right(&self, mut cursor: Cursor) -> Option<Cursor> {
         if self.id() != cursor.sequence_id {
             return None;
         };
@@ -180,30 +205,37 @@ impl CursorControl for SequenceRef<'_> {
             return self.parent()?.jump_right(cursor);
         }
 
-        Some(Cursor {
-            child_index: ChildIdx::Item {
-                child_idx: new_idx,
-                text_idx: get_text_end_idx(self.get_child(new_idx).expect("Already checked len")),
-            },
-            ..cursor
-        })
+        if let Some(ChildRef::Container(container)) = self.get_child(new_idx)
+            && let Some(seq_id) = cursor
+                .highlight
+                .as_mut()
+                .and_then(|h| h.try_descend(container.id()))
+        {
+            return Some(
+                cursor.with_pos(self.tree().get_sequence(seq_id).unwrap().leftmost_cursor()),
+            );
+        };
+
+        Some(cursor.with_index(ChildIdx::Item {
+            child_idx: new_idx,
+            text_idx: get_text_end_idx(self.get_child(new_idx).expect("Already checked len")),
+        }))
     }
 
-    fn leftmost_cursor(&self) -> Cursor {
-        Cursor {
+    fn leftmost_cursor(&self) -> CursorPos {
+        CursorPos {
             sequence_id: self.id(),
             child_index: ChildIdx::Start,
-            highlight: None,
         }
     }
 
-    fn rightmost_cursor(&self) -> Cursor {
+    fn rightmost_cursor(&self) -> CursorPos {
         let child = self
             .child_count()
             .checked_sub(1)
             .map(|idx| (self.get_child(idx).unwrap(), idx));
 
-        Cursor {
+        CursorPos {
             sequence_id: self.id(),
             child_index: child
                 .map(|(child, idx)| ChildIdx::Item {
@@ -211,7 +243,6 @@ impl CursorControl for SequenceRef<'_> {
                     text_idx: get_text_end_idx(child),
                 })
                 .unwrap_or(ChildIdx::Start),
-            highlight: None,
         }
     }
 }

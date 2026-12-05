@@ -1,4 +1,4 @@
-use crate::editor::cursor::{ChildIdx, TextIdx};
+use crate::editor::cursor::{ChildIdx, CursorPos, TextIdx};
 use crate::tree::{Atom, ChildRef, ContainerKind, ContainerRef};
 
 use super::super::{Cursor, CursorControl};
@@ -6,7 +6,7 @@ use super::text_grapheme_count;
 
 /// Only used by SequenceRef<'_>
 impl CursorControl for ContainerRef<'_> {
-    fn move_left(&self, cursor: Cursor) -> Option<Cursor> {
+    fn move_left(&self, mut cursor: Cursor) -> Option<Cursor> {
         let child_id = cursor.sequence_id();
 
         match self.kind() {
@@ -14,27 +14,33 @@ impl CursorControl for ContainerRef<'_> {
                 numerator,
                 denominator,
             } => {
-                if numerator == &child_id {
-                    Some(get_left_of_container(self))
-                } else if denominator == &child_id {
-                    let sequence = self.tree().get_sequence(*numerator).unwrap();
+                if let Some(ref mut highlight_path) = cursor.highlight {
+                    if numerator == &child_id || denominator == &child_id {
+                        highlight_path.ascend_raw(child_id, self.id());
+                    } else {
+                        return None;
+                    }
+                } else if numerator != &child_id {
+                    if denominator == &child_id {
+                        let sequence = self.tree().get_sequence(*numerator).unwrap();
 
-                    Some(sequence.rightmost_cursor())
-                } else {
-                    None
+                        return Some(cursor.with_pos(sequence.rightmost_cursor()));
+                    } else {
+                        return None;
+                    }
                 }
             }
             ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
-                if sequence == &child_id {
-                    Some(get_left_of_container(self))
-                } else {
-                    None
+                if sequence != &child_id {
+                    return None;
                 }
             }
-        }
+        };
+
+        Some(cursor.with_pos(get_left_of_container(self)))
     }
 
-    fn move_right(&self, cursor: Cursor) -> Option<Cursor> {
+    fn move_right(&self, mut cursor: Cursor) -> Option<Cursor> {
         let child_id = cursor.sequence_id();
 
         match self.kind() {
@@ -42,27 +48,33 @@ impl CursorControl for ContainerRef<'_> {
                 numerator,
                 denominator,
             } => {
-                if numerator == &child_id {
-                    let sequence = self.tree().get_sequence(*denominator).unwrap();
+                if let Some(ref mut highlight_path) = cursor.highlight {
+                    if numerator == &child_id || denominator == &child_id {
+                        highlight_path.ascend_raw(child_id, self.id());
+                    } else {
+                        return None;
+                    }
+                } else if denominator != &child_id {
+                    if numerator == &child_id {
+                        let sequence = self.tree().get_sequence(*denominator).unwrap();
 
-                    Some(sequence.leftmost_cursor())
-                } else if denominator == &child_id {
-                    Some(get_right_of_container(self))
-                } else {
-                    None
+                        return Some(cursor.with_pos(sequence.leftmost_cursor()));
+                    } else if denominator != &child_id {
+                        return None;
+                    };
                 }
             }
             ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
-                if child_id == *sequence {
-                    Some(get_right_of_container(self))
-                } else {
-                    None
+                if child_id != *sequence {
+                    return None;
                 }
             }
-        }
+        };
+
+        Some(cursor.with_pos(get_right_of_container(self)))
     }
 
-    fn jump_left(&self, cursor: Cursor) -> Option<Cursor> {
+    fn jump_left(&self, mut cursor: Cursor) -> Option<Cursor> {
         let child_id = cursor.sequence_id();
 
         if match self.kind() {
@@ -74,13 +86,17 @@ impl CursorControl for ContainerRef<'_> {
                 sequence == &child_id
             }
         } {
-            Some(get_left_of_container(self))
+            if let Some(ref mut highlight_path) = cursor.highlight {
+                highlight_path.ascend_raw(child_id, self.id());
+            };
+
+            Some(cursor.with_pos(get_left_of_container(self)))
         } else {
             None
         }
     }
 
-    fn jump_right(&self, cursor: Cursor) -> Option<Cursor> {
+    fn jump_right(&self, mut cursor: Cursor) -> Option<Cursor> {
         let child_id = cursor.sequence_id();
 
         if match self.kind() {
@@ -92,13 +108,17 @@ impl CursorControl for ContainerRef<'_> {
                 sequence == &child_id
             }
         } {
-            Some(get_right_of_container(self))
+            if let Some(ref mut highlight_path) = cursor.highlight {
+                highlight_path.ascend_raw(child_id, self.id());
+            };
+
+            Some(cursor.with_pos(get_right_of_container(self)))
         } else {
             None
         }
     }
 
-    fn leftmost_cursor(&self) -> Cursor {
+    fn leftmost_cursor(&self) -> CursorPos {
         let sequence = match self.kind() {
             ContainerKind::Fraction {
                 numerator: sequence,
@@ -108,14 +128,11 @@ impl CursorControl for ContainerRef<'_> {
             | ContainerKind::SuperScript { sequence } => *sequence,
         };
 
-        Cursor {
-            sequence_id: sequence,
-            child_index: ChildIdx::Start,
-            highlight: None,
-        }
+        let sequence = self.tree().get_sequence(sequence).unwrap();
+        sequence.leftmost_cursor()
     }
 
-    fn rightmost_cursor(&self) -> Cursor {
+    fn rightmost_cursor(&self) -> CursorPos {
         let sequence = match self.kind() {
             ContainerKind::Fraction {
                 denominator: sequence,
@@ -130,7 +147,7 @@ impl CursorControl for ContainerRef<'_> {
     }
 }
 
-fn get_right_of_container(container: &ContainerRef<'_>) -> Cursor {
+fn get_right_of_container(container: &ContainerRef<'_>) -> CursorPos {
     let parent = container.parent().unwrap();
 
     let parent_index = parent
@@ -144,17 +161,16 @@ fn get_right_of_container(container: &ContainerRef<'_>) -> Cursor {
         })
         .expect("Parent should have this as a child");
 
-    Cursor {
-        sequence_id: parent.id(),
+    CursorPos {
         child_index: ChildIdx::Item {
             child_idx: parent_index,
             text_idx: TextIdx::None,
         },
-        highlight: None,
+        sequence_id: parent.id(),
     }
 }
 
-fn get_left_of_container(container: &ContainerRef<'_>) -> Cursor {
+fn get_left_of_container(container: &ContainerRef<'_>) -> CursorPos {
     let parent = container.parent().unwrap();
 
     let parent_index = parent
@@ -168,8 +184,7 @@ fn get_left_of_container(container: &ContainerRef<'_>) -> Cursor {
         })
         .expect("Parent should have this as a child");
 
-    Cursor {
-        sequence_id: parent.id(),
+    CursorPos {
         child_index: parent_index
             .checked_sub(1)
             .map(|idx| ChildIdx::Item {
@@ -187,6 +202,6 @@ fn get_left_of_container(container: &ContainerRef<'_>) -> Cursor {
                 },
             })
             .unwrap_or(ChildIdx::Start),
-        highlight: None,
+        sequence_id: parent.id(),
     }
 }

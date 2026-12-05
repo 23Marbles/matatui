@@ -1,8 +1,6 @@
 use crate::{
     editor::{
-        
         cursor::{ChildIdx, Cursor, TextIdx},
-       
         event::{self, CharInsertOptions},
     },
     tree::{Atom, ChildRef, ContainerKind, Tree},
