@@ -38,7 +38,7 @@ pub trait Renderer<L: LayoutEngine> {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct RenderContext<'a> {
     pub defined_functions: &'a [&'a str],
     pub defined_variables: &'a [&'a str],
