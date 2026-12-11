@@ -11,10 +11,9 @@ impl CursorControl for SequenceRef<'_> {
         }
 
         match &mut cursor.child_index {
-            ChildIdx::Item {
-                text_idx: TextIdx::Idx(0),
-                ..
-            } => (),
+            ChildIdx::Item { text_idx, .. } if *text_idx == TextIdx::Idx(0) => {
+                *text_idx = TextIdx::None
+            }
             ChildIdx::Item {
                 text_idx: TextIdx::Idx(text_idx),
                 ..
@@ -44,7 +43,12 @@ impl CursorControl for SequenceRef<'_> {
             }
         };
 
-        if cursor.child_index.idx() == Some(0) {
+        if cursor.child_index
+            == (ChildIdx::Item {
+                child_idx: 0,
+                text_idx: TextIdx::None,
+            })
+        {
             return Some(cursor.with_index(ChildIdx::Start));
         }
 
@@ -52,6 +56,7 @@ impl CursorControl for SequenceRef<'_> {
             child_idx,
             text_idx,
         } = &mut cursor.child_index
+            && *text_idx == TextIdx::None
         {
             *child_idx -= 1;
 
