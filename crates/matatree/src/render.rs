@@ -10,6 +10,7 @@ pub trait Renderer<L: LayoutEngine> {
     // The canvas type which is passed to the renderer to draw on; e.g. &mut ratatui::Buffer
     type Canvas;
 
+    /// This just takes high level commands, the heavy lifting should be done in [`LayoutEngine`]
     fn render_layout(
         layout: MeasurementResult<L>,
         area: Self::Rect,
