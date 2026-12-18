@@ -1,8 +1,7 @@
-use crate::editor::cursor::{ChildIdx, CursorPos, TextIdx};
-use crate::tree::{Atom, ChildRef, ContainerKind, ContainerRef};
+use crate::editor::cursor::CursorPos;
+use crate::tree::{ChildRef, ContainerKind, ContainerRef};
 
 use super::super::{Cursor, CursorControl};
-use super::text_grapheme_count;
 
 /// Only used by SequenceRef<'_>
 impl CursorControl for ContainerRef<'_> {
@@ -148,9 +147,9 @@ impl CursorControl for ContainerRef<'_> {
 }
 
 fn get_right_of_container(container: &ContainerRef<'_>) -> CursorPos {
-    let parent = container.parent().unwrap();
+    let parent = container.parent();
 
-    let parent_index = parent
+    let container_idx = parent
         .children()
         .into_iter()
         .position(|child| {
@@ -162,18 +161,15 @@ fn get_right_of_container(container: &ContainerRef<'_>) -> CursorPos {
         .expect("Parent should have this as a child");
 
     CursorPos {
-        child_index: ChildIdx::Item {
-            child_idx: parent_index,
-            text_idx: TextIdx::None,
-        },
+        child_index: container_idx + 1,
         sequence_id: parent.id(),
     }
 }
 
 fn get_left_of_container(container: &ContainerRef<'_>) -> CursorPos {
-    let parent = container.parent().unwrap();
+    let parent = container.parent();
 
-    let parent_index = parent
+    let container_idx = parent
         .children()
         .into_iter()
         .position(|child| {
@@ -185,23 +181,7 @@ fn get_left_of_container(container: &ContainerRef<'_>) -> CursorPos {
         .expect("Parent should have this as a child");
 
     CursorPos {
-        child_index: parent_index
-            .checked_sub(1)
-            .map(|idx| ChildIdx::Item {
-                child_idx: idx,
-                text_idx: match parent
-                    .get_child(idx)
-                    .expect("Is before the current index which does exist")
-                {
-                    ChildRef::Atom(Atom::Text(text))
-                        if let Some(text_idx) = text_grapheme_count(text).checked_sub(1) =>
-                    {
-                        TextIdx::Idx(text_idx)
-                    }
-                    _ => TextIdx::None,
-                },
-            })
-            .unwrap_or(ChildIdx::Start),
+        child_index: container_idx,
         sequence_id: parent.id(),
     }
 }

@@ -1,6 +1,6 @@
 use std::{
     array::from_fn,
-    ops::{Deref, DerefMut},
+    ops::{Deref, DerefMut, Range},
 };
 
 use super::*;
@@ -146,6 +146,21 @@ impl<'a> SequenceMut<'a> {
 
     pub fn id(&self) -> SequenceId {
         self.id
+    }
+
+    pub fn destroy_range(&mut self, range: Range<usize>) {
+        let children: Vec<_> = self.children.drain(range).collect();
+
+        for child in children {
+            let Child::Container(id) = child else {
+                continue;
+            };
+
+            self.tree
+                .get_mut_container(id)
+                .expect("Child should exist")
+                .delete();
+        }
     }
 }
 

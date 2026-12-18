@@ -2,13 +2,7 @@ use std::ops::{Deref, DerefMut};
 
 use super::*;
 
-impl<'a> ContainerMut<'a> {
-    pub fn get(tree: &'a mut Tree, id: ContainerId) -> Option<Self> {
-        tree.containers
-            .contains_key(id)
-            .then_some(ContainerMut { id, tree })
-    }
-
+impl ContainerMut<'_> {
     pub fn as_ref(&self) -> ContainerRef<'_> {
         self.tree.get_container(self.id).unwrap()
     }
@@ -19,6 +13,19 @@ impl<'a> ContainerMut<'a> {
 
     pub fn parent(&self) -> Option<SequenceRef<'_>> {
         self.tree.get_sequence(self.parent_id())
+    }
+
+    pub fn parent_with_child_idx(&self) -> (SequenceRef<'_>, usize) {
+        let id = self.id;
+        let sequence = self
+            .tree
+            .get_sequence(self.parent_id())
+            .expect("parent should exist");
+        let idx = sequence.children().into_iter().position(
+            |child| matches!(child, ChildRef::Container(container_ref) if container_ref.id() == id),
+        ).expect("the container should be a child of the parent");
+
+        (sequence, idx)
     }
 
     pub fn delete(self) -> OwnedContainer {
@@ -72,6 +79,14 @@ impl<'a> ContainerMut<'a> {
 
         owned
     }
+}
+
+impl<'a> ContainerMut<'a> {
+    pub fn get(tree: &'a mut Tree, id: ContainerId) -> Option<Self> {
+        tree.containers
+            .contains_key(id)
+            .then_some(ContainerMut { id, tree })
+    }
 
     pub fn into_tree_mut(self) -> &'a mut Tree {
         self.tree
@@ -79,6 +94,21 @@ impl<'a> ContainerMut<'a> {
 
     pub fn into_parent_mut(self) -> SequenceMut<'a> {
         self.tree.get_mut_sequence(self.parent_id()).unwrap()
+    }
+
+    pub fn into_parent_mut_with_child_idx(self) -> (SequenceMut<'a>, usize) {
+        let id = self.id;
+        let sequence = self
+            .tree
+            .get_mut_sequence(self.parent_id())
+            .expect("parent should exist");
+        let idx = sequence
+            .children
+            .iter()
+            .position(|child| matches!(child, Child::Container(cont_id) if cont_id == &id))
+            .expect("the container should be a child of the parent");
+
+        (sequence, idx)
     }
 }
 

@@ -1,9 +1,6 @@
 mod highlight;
 mod movement;
 
-#[cfg(test)]
-mod tests;
-
 use crate::{
     editor::{CursoredTree, cursor::highlight::HighlightPath},
     tree::{SequenceId, Tree},
@@ -28,68 +25,12 @@ pub trait CursorControl {
     fn rightmost_cursor(&self) -> CursorPos;
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub enum ChildIdx {
-    Start,
-    Item { child_idx: usize, text_idx: TextIdx },
-}
-
-impl ChildIdx {
-    pub fn idx(&self) -> Option<usize> {
-        match self {
-            ChildIdx::Start => None,
-            ChildIdx::Item { child_idx, .. } => Some(*child_idx),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-pub enum TextIdx {
-    None,
-    Idx(usize),
-}
-
-impl PartialOrd<usize> for TextIdx {
-    fn partial_cmp(&self, other: &usize) -> Option<std::cmp::Ordering> {
-        match self {
-            TextIdx::None => Some(std::cmp::Ordering::Less),
-            TextIdx::Idx(i) => Some(i.cmp(other)),
-        }
-    }
-}
-
-impl PartialEq<usize> for TextIdx {
-    fn eq(&self, other: &usize) -> bool {
-        matches!(self, TextIdx::Idx(i) if i == other)
-    }
-}
-
-impl TextIdx {
-    pub fn idx(&self) -> Option<usize> {
-        match self {
-            TextIdx::None => None,
-            TextIdx::Idx(idx) => Some(*idx),
-        }
-    }
-}
-
-impl From<Option<usize>> for TextIdx {
-    fn from(value: Option<usize>) -> Self {
-        match value {
-            Some(idx) => TextIdx::Idx(idx),
-            None => TextIdx::None,
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct CursorPos {
-    sequence_id: SequenceId,
+    pub sequence_id: SequenceId,
 
-    child_index: ChildIdx,
+    pub child_index: usize,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -98,16 +39,16 @@ pub struct CursorPos {
 pub struct Cursor {
     sequence_id: SequenceId,
 
-    child_index: ChildIdx,
+    pub(crate) child_index: usize,
 
-    highlight: Option<HighlightPath>,
+    pub(crate) highlight: Option<HighlightPath>,
 }
 
 impl Cursor {
     pub fn new(tree: &Tree) -> Self {
         Self {
             sequence_id: tree.root_id(),
-            child_index: ChildIdx::Start,
+            child_index: 0,
             highlight: None,
         }
     }
@@ -127,11 +68,20 @@ impl Cursor {
         }
     }
 
-    fn with_index(self, child_index: ChildIdx) -> Self {
+    pub fn set_pos(&mut self, cursor_pos: CursorPos) {
+        self.sequence_id = cursor_pos.sequence_id;
+        self.child_index = cursor_pos.child_index;
+    }
+
+    pub fn with_index(self, child_index: usize) -> Self {
         Self {
             child_index,
             ..self
         }
+    }
+
+    pub fn set_index(&mut self, child_index: usize) {
+        self.child_index = child_index
     }
 
     pub fn from_parts(cursor_pos: CursorPos, highlight: Option<HighlightPath>) -> Self {
@@ -147,19 +97,11 @@ impl Cursor {
         }
     }
 
-    pub(crate) fn new_raw(sequence_id: SequenceId, child_index: ChildIdx) -> Self {
-        Self {
-            sequence_id,
-            child_index,
-            highlight: None,
-        }
-    }
-
     pub fn sequence_id(&self) -> SequenceId {
         self.sequence_id
     }
 
-    pub fn child_index(&self) -> ChildIdx {
+    pub fn child_index(&self) -> usize {
         self.child_index
     }
 }

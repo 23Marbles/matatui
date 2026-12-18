@@ -1,11 +1,8 @@
 mod access;
+mod context;
 mod event_handling;
 mod mutation;
-mod text;
 mod tree_mutation;
-
-#[cfg(test)]
-mod tests;
 
 use super::*;
 
