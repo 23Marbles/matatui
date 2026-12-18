@@ -16,7 +16,7 @@ pub trait Editor {
 
     fn tree(&self) -> &Tree;
 
-    fn layout<'a, E: LayoutEngine>(&'a self) -> MeasurementResult<'a, E>;
+    fn layout<E: LayoutEngine>(&self) -> MeasurementResult<E>;
 
     fn render<R: Renderer<E>, E: LayoutEngine>(&self, area: R::Rect, canvas: &mut R::Canvas) {
         R::render_layout(self.layout(), area, canvas, &RenderContext::none());
@@ -134,7 +134,7 @@ impl Editor for CursoredTree {
         &self.tree
     }
 
-    fn layout<'a, E: LayoutEngine>(&'a self) -> MeasurementResult<'a, E> {
+    fn layout<E: LayoutEngine>(&self) -> MeasurementResult<E> {
         E::layout_sequence(self.tree.root(), Some(&self.cursor))
     }
 
