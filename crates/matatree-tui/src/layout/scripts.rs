@@ -1,3 +1,5 @@
+use std::cmp::max;
+
 use matatree::{
     editor::cursor::Cursor,
     layout::{
@@ -33,7 +35,7 @@ pub fn super_script(
         cursor_pos,
         measurement: Measurement {
             width: measurement.width,
-            ascent: measurement.height() + previous_ascent,
+            ascent: measurement.height() + max(1, previous_ascent),
             descent: 0,
         },
     }

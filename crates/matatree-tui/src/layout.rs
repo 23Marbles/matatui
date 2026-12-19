@@ -28,7 +28,8 @@ impl FontLayout<i16> for RatatuiLayout {
     }
 }
 
-// Incorrect selection on characters after fractions
+const EMPTY_SEQUENCE_CHAR: char = '░';
+
 impl LayoutEngine for RatatuiLayout {
     type Unit = i16;
 
@@ -104,11 +105,11 @@ impl LayoutEngine for RatatuiLayout {
             }
         }
 
-        let cursor_child = this_sequence_highlighted
+        let mut cursor_child = this_sequence_highlighted
             .then(|| cursor.map(Cursor::child_index))
             .flatten();
 
-        let mut cursor_pos = if this_sequence_highlighted && cursor_child == Some(0) {
+        let mut cursor_pos = if cursor_child.take_if(|i| *i == 0).is_some() {
             Some((
                 Position {
                     x: 0,
@@ -135,9 +136,11 @@ impl LayoutEngine for RatatuiLayout {
             results.push((
                 false,
                 MeasurementResult {
-                    kind: NodeKindRef::Char { ch: '░' },
+                    kind: NodeKindRef::Char {
+                        ch: EMPTY_SEQUENCE_CHAR,
+                    },
                     cursor_pos: None,
-                    measurement: RatatuiLayout.measure_char('░'),
+                    measurement: RatatuiLayout.measure_char(EMPTY_SEQUENCE_CHAR),
                 },
             ));
         }
@@ -147,34 +150,42 @@ impl LayoutEngine for RatatuiLayout {
         for (idx, (highlighted, res)) in results.into_iter().enumerate() {
             let is_char = matches!(res.kind, NodeKindRef::Char { .. });
 
-            if cursor_child.is_some_and(|cursor_idx| cursor_idx == idx && idx > 0) {
-                let (y, height) = match &res.kind {
-                    NodeKindRef::Char { .. } | NodeKindRef::Operator { .. } => {
-                        (measurement.ascent - 1, 1)
-                    }
-                    NodeKindRef::SingleSequence { .. } => (measurement.ascent - 1, 1),
-                    NodeKindRef::Fraction { .. } => (
-                        measurement.ascent - res.measurement.ascent,
-                        res.measurement.height(),
-                    ),
-                    NodeKindRef::Sequence { .. } => {
-                        unreachable!("Sequence cannot be a child of a sequence")
-                    }
-                };
-
-                cursor_pos = Some((
-                    Position {
-                        x: current_x_pos,
-                        y,
-                    },
-                    height,
-                ));
-            }
-
             if idx > 0 && !(previous_was_char && is_char) {
                 current_x_pos += 1;
             }
             previous_was_char = is_char;
+
+            if cursor_child
+                .take_if(|cursor_idx| *cursor_idx == idx)
+                .is_some()
+            {
+                cursor_pos = Some(match &res.kind {
+                    NodeKindRef::Char { .. } | NodeKindRef::Operator { .. } => (
+                        Position {
+                            x: current_x_pos,
+                            y: measurement.ascent - 1,
+                        },
+                        1,
+                    ),
+                    NodeKindRef::SingleSequence { .. } => (
+                        Position {
+                            x: current_x_pos - 1,
+                            y: measurement.ascent - 1,
+                        },
+                        1,
+                    ),
+                    NodeKindRef::Fraction { .. } => (
+                        Position {
+                            x: current_x_pos - 1,
+                            y: measurement.ascent - 1,
+                        },
+                        1,
+                    ),
+                    NodeKindRef::Sequence { .. } => {
+                        unreachable!("Sequence cannot be a child of a sequence")
+                    }
+                })
+            }
 
             let child_y = measurement.ascent - res.measurement.ascent;
 
@@ -208,13 +219,7 @@ impl LayoutEngine for RatatuiLayout {
             let (y, height) = match &positioned_children.last().map(|node| &node.kind) {
                 Some(NodeKindRef::Char { .. } | NodeKindRef::Operator { .. })
                 | Some(NodeKindRef::SingleSequence { .. }) => (measurement.ascent - 1, 1),
-                Some(NodeKindRef::Fraction { .. }) => {
-                    let fraction = positioned_children.last().unwrap();
-                    (
-                        measurement.ascent - fraction.measurement.ascent,
-                        fraction.measurement.height(),
-                    )
-                }
+                Some(NodeKindRef::Fraction { .. }) => (measurement.ascent - 1, 1),
                 Some(NodeKindRef::Sequence { .. }) => {
                     unreachable!("Sequence cannot be a child of a sequence")
                 }
