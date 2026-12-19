@@ -109,7 +109,7 @@ pub fn flatten_container_upwards(container: ContainerMut<'_>, cursor: &CursorPos
 
     let new_container_idx = index + offset_idx;
 
-    tree.get_mut_sequence(parent_id)
+    tree.get_sequence_mut(parent_id)
         .unwrap()
         .delete_child(new_container_idx);
 

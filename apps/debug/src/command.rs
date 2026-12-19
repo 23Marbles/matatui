@@ -45,24 +45,24 @@ impl DebugApp {
         let apply_edit = |tree: &mut CursoredTree| match edit {
             TreeEdit::InsertFraction { parent, index } => {
                 tree.tree_mut()
-                    .get_mut_sequence(parent)
+                    .get_sequence_mut(parent)
                     .unwrap()
                     .insert_container(index, ContainerKind::fraction)
                     .expect("Failed to create child");
             }
             TreeEdit::AddFraction { parent } => {
                 tree.tree_mut()
-                    .get_mut_sequence(parent)
+                    .get_sequence_mut(parent)
                     .unwrap()
                     .add_container(ContainerKind::fraction)
                     .expect("Failed to create child");
             }
             TreeEdit::DeleteContainer { id } => {
-                tree.tree_mut().get_mut_container(id).unwrap().delete();
+                tree.tree_mut().get_container_mut(id).unwrap().delete();
             }
             TreeEdit::AddAtom { atom, parent } => tree
                 .tree_mut()
-                .get_mut_sequence(parent)
+                .get_sequence_mut(parent)
                 .unwrap()
                 .add_atom(atom),
             TreeEdit::InsertAtom {
@@ -71,7 +71,7 @@ impl DebugApp {
                 atom,
             } => tree
                 .tree_mut()
-                .get_mut_sequence(parent)
+                .get_sequence_mut(parent)
                 .unwrap()
                 .insert_atom(index, atom),
             TreeEdit::ReplaceAtom {
@@ -81,7 +81,7 @@ impl DebugApp {
             } => {
                 match tree
                     .tree_mut()
-                    .get_mut_sequence(parent)
+                    .get_sequence_mut(parent)
                     .unwrap()
                     .get_child_mut(index)
                     .unwrap()
@@ -94,7 +94,7 @@ impl DebugApp {
             }
             TreeEdit::DeleteChild { parent, index } => assert!(
                 tree.tree_mut()
-                    .get_mut_sequence(parent)
+                    .get_sequence_mut(parent)
                     .unwrap()
                     .delete_child(index)
                     .is_some()

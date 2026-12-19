@@ -69,7 +69,7 @@ mod tests {
     fn text_match_removes_suffix_after_left_drain() {
         let mut tree = Tree::new();
         {
-            let mut sequence = tree.get_mut_sequence(tree.root_id()).unwrap();
+            let mut sequence = tree.get_sequence_mut(tree.root_id()).unwrap();
             for ch in "ac".chars() {
                 sequence.add_atom(Atom::Char(ch));
             }
@@ -77,7 +77,7 @@ mod tests {
 
         let mut cursor = Cursor::new(&tree);
         cursor.set_index(1);
-        let mut sequence = tree.get_mut_sequence(tree.root_id()).unwrap();
+        let mut sequence = tree.get_sequence_mut(tree.root_id()).unwrap();
 
         assert!(new_char_text_matches_take(
             &mut sequence,
@@ -93,7 +93,7 @@ mod tests {
     fn typing_container_alias_after_selection_does_not_use_stale_cursor() {
         let mut tree = Tree::new();
         {
-            let mut sequence = tree.get_mut_sequence(tree.root_id()).unwrap();
+            let mut sequence = tree.get_sequence_mut(tree.root_id()).unwrap();
             for ch in "ab".chars() {
                 sequence.add_atom(Atom::Char(ch));
             }

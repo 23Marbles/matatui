@@ -52,7 +52,7 @@ impl CursoredTree {
 
     pub fn mut_sequence_at_cursor<'a>(&'a mut self) -> SequenceMut<'a> {
         self.tree
-            .get_mut_sequence(self.cursor.sequence_id())
+            .get_sequence_mut(self.cursor.sequence_id())
             .unwrap()
     }
 
@@ -100,7 +100,7 @@ impl CursoredTree {
                 let (tree, cursor) = (&mut self.tree, &mut self.cursor);
                 // ERROR: Expect currently reachable
                 let sequence = tree
-                    .get_mut_sequence(cursor.sequence_id())
+                    .get_sequence_mut(cursor.sequence_id())
                     .expect("the cursor should always point to a valid sequence id");
 
                 let event = if let Some(container) = sequence.into_parent_mut() {
@@ -110,7 +110,7 @@ impl CursoredTree {
                 };
 
                 if let Some(event) = event {
-                    let mut sequence = tree.get_mut_sequence(cursor.sequence_id()).unwrap();
+                    let mut sequence = tree.get_sequence_mut(cursor.sequence_id()).unwrap();
 
                     sequence.handle_event(event, char_insertion_options, cursor);
                 }

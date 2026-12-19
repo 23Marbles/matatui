@@ -40,16 +40,22 @@ impl Tree {
         self.get_sequence(self.root)
             .expect("Root should not be removed at any point")
     }
+
+    pub fn root_mut(&mut self) -> SequenceMut<'_> {
+        self.get_sequence_mut(self.root)
+            .expect("Root should not be removed at any point")
+    }
+
     pub fn root_id(&self) -> SequenceId {
         self.root
     }
 
     pub fn clear_sequence(&mut self, id: SequenceId) -> Option<OwnedSequence> {
-        Some(self.get_mut_sequence(id)?.clear())
+        Some(self.get_sequence_mut(id)?.clear())
     }
 
     pub fn delete_container(&mut self, id: ContainerId) -> Option<OwnedContainer> {
-        Some(self.get_mut_container(id)?.delete())
+        Some(self.get_container_mut(id)?.delete())
     }
 
     #[inline(always)]
@@ -61,11 +67,11 @@ impl Tree {
         ContainerRef::get(self, id)
     }
     #[inline(always)]
-    pub fn get_mut_sequence(&mut self, id: SequenceId) -> Option<SequenceMut<'_>> {
+    pub fn get_sequence_mut(&mut self, id: SequenceId) -> Option<SequenceMut<'_>> {
         SequenceMut::get(self, id)
     }
     #[inline(always)]
-    pub fn get_mut_container<'a>(&'a mut self, id: ContainerId) -> Option<ContainerMut<'a>> {
+    pub fn get_container_mut<'a>(&'a mut self, id: ContainerId) -> Option<ContainerMut<'a>> {
         ContainerMut::get(self, id)
     }
 }

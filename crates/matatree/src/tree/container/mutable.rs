@@ -39,8 +39,8 @@ impl ContainerMut<'_> {
                 denominator,
             } => {
                 let kind = OwnedContainerKind::Fraction {
-                    numerator: tree.get_mut_sequence(numerator).unwrap().clear(),
-                    denominator: tree.get_mut_sequence(denominator).unwrap().clear(),
+                    numerator: tree.get_sequence_mut(numerator).unwrap().clear(),
+                    denominator: tree.get_sequence_mut(denominator).unwrap().clear(),
                 };
 
                 tree.sequences.remove(numerator);
@@ -51,10 +51,10 @@ impl ContainerMut<'_> {
             ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
                 let kind = match kind {
                     ContainerKind::SubScript { .. } => OwnedContainerKind::SubScript {
-                        sequence: tree.get_mut_sequence(sequence).unwrap().clear(),
+                        sequence: tree.get_sequence_mut(sequence).unwrap().clear(),
                     },
                     ContainerKind::SuperScript { .. } => OwnedContainerKind::SuperScript {
-                        sequence: tree.get_mut_sequence(sequence).unwrap().clear(),
+                        sequence: tree.get_sequence_mut(sequence).unwrap().clear(),
                     },
                     _ => unreachable!("Only matches the two previous branches"),
                 };
@@ -66,7 +66,7 @@ impl ContainerMut<'_> {
         });
 
         let id = self.id;
-        let mut parent = tree.get_mut_sequence(parent_id).unwrap();
+        let mut parent = tree.get_sequence_mut(parent_id).unwrap();
 
         for (i, ch) in parent.children.iter().enumerate() {
             if ch == &Child::Container(id) {
@@ -93,14 +93,14 @@ impl<'a> ContainerMut<'a> {
     }
 
     pub fn into_parent_mut(self) -> SequenceMut<'a> {
-        self.tree.get_mut_sequence(self.parent_id()).unwrap()
+        self.tree.get_sequence_mut(self.parent_id()).unwrap()
     }
 
     pub fn into_parent_mut_with_child_idx(self) -> (SequenceMut<'a>, usize) {
         let id = self.id;
         let sequence = self
             .tree
-            .get_mut_sequence(self.parent_id())
+            .get_sequence_mut(self.parent_id())
             .expect("parent should exist");
         let idx = sequence
             .children

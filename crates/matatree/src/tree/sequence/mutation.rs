@@ -28,7 +28,7 @@ impl SequenceMut<'_> {
         match self.children.remove(idx) {
             Child::Atom(atom) => Some(OwnedChild::Atom(atom)),
             Child::Container(container) => Some(OwnedChild::Container(
-                self.tree.get_mut_container(container).unwrap().delete(),
+                self.tree.get_container_mut(container).unwrap().delete(),
             )),
         }
     }
@@ -83,7 +83,7 @@ impl<'a> SequenceMut<'a> {
         for child in children {
             match child {
                 Child::Container(container_id) => {
-                    let container = self.tree.get_mut_container(container_id).unwrap().delete();
+                    let container = self.tree.get_container_mut(container_id).unwrap().delete();
                     owned.push(OwnedChild::Container(container));
                 }
                 Child::Atom(atom) => owned.push(OwnedChild::Atom(atom)),
@@ -141,7 +141,7 @@ impl<'a> SequenceMut<'a> {
     }
 
     pub fn into_parent_mut(self) -> Option<ContainerMut<'a>> {
-        self.tree.get_mut_container(self.parent_id()?)
+        self.tree.get_container_mut(self.parent_id()?)
     }
 
     pub fn id(&self) -> SequenceId {
@@ -157,7 +157,7 @@ impl<'a> SequenceMut<'a> {
             };
 
             self.tree
-                .get_mut_container(id)
+                .get_container_mut(id)
                 .expect("Child should exist")
                 .delete();
         }

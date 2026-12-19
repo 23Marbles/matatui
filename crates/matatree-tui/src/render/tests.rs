@@ -11,7 +11,7 @@ use super::*;
 fn renders_fraction_and_surrounding_atoms_on_expected_rows() {
     let mut tree = Tree::new();
     let fraction_id = {
-        let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+        let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
         root.add_atom(Atom::Char('2'));
         root.add_atom(Atom::Operator(matatree::tree::OperatorKind::Add));
         let fraction_id = root.add_container(ContainerKind::fraction).unwrap();
@@ -29,10 +29,10 @@ fn renders_fraction_and_surrounding_atoms_on_expected_rows() {
             panic!("Expected fraction")
         }
     };
-    tree.get_mut_sequence(numerator)
+    tree.get_sequence_mut(numerator)
         .unwrap()
         .add_atom(Atom::Char('x'));
-    tree.get_mut_sequence(denominator)
+    tree.get_sequence_mut(denominator)
         .unwrap()
         .add_atom(Atom::Char('3'));
 
@@ -67,7 +67,7 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
     let mut subscript_tree = Tree::new();
     let subscript_id = {
         let mut root = subscript_tree
-            .get_mut_sequence(subscript_tree.root_id())
+            .get_sequence_mut(subscript_tree.root_id())
             .unwrap();
         root.add_atom(Atom::Char('x'));
         root.add_container(|[sequence]| ContainerKind::sub_script([sequence]))
@@ -78,7 +78,7 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
         _ => panic!("Expected subscript"),
     };
     subscript_tree
-        .get_mut_sequence(subscript_sequence)
+        .get_sequence_mut(subscript_sequence)
         .unwrap()
         .add_atom(Atom::Char('2'));
     let subscript_layout = RatatuiLayout::layout_sequence(subscript_tree.root(), false, None);
@@ -96,7 +96,7 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
     let mut superscript_tree = Tree::new();
     let superscript_id = {
         let mut root = superscript_tree
-            .get_mut_sequence(superscript_tree.root_id())
+            .get_sequence_mut(superscript_tree.root_id())
             .unwrap();
         root.add_atom(Atom::Char('x'));
         root.add_container(|[sequence]| ContainerKind::super_script([sequence]))
@@ -111,7 +111,7 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
         _ => panic!("Expected superscript"),
     };
     superscript_tree
-        .get_mut_sequence(superscript_sequence)
+        .get_sequence_mut(superscript_sequence)
         .unwrap()
         .add_atom(Atom::Char('3'));
     let superscript_layout = RatatuiLayout::layout_sequence(superscript_tree.root(), false, None);
@@ -131,7 +131,7 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
 fn places_cursor_at_text_boundaries() {
     let mut tree = Tree::new();
     {
-        let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+        let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
         root.add_atom(Atom::Char('a'));
         root.add_atom(Atom::Char('b'));
         root.add_atom(Atom::Char('c'));
@@ -166,7 +166,7 @@ fn places_cursor_at_text_boundaries() {
 fn places_cursor_in_a_fraction_after_the_fraction() {
     let mut tree = Tree::new();
     let fraction_id = {
-        let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+        let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
         root.add_container(ContainerKind::fraction).unwrap()
     };
     let (numerator, denominator) = match tree.get_container(fraction_id).unwrap().kind() {
@@ -176,10 +176,10 @@ fn places_cursor_in_a_fraction_after_the_fraction() {
         } => (*numerator, *denominator),
         _ => panic!("Expected fraction"),
     };
-    tree.get_mut_sequence(numerator)
+    tree.get_sequence_mut(numerator)
         .unwrap()
         .add_atom(Atom::Char('x'));
-    tree.get_mut_sequence(denominator)
+    tree.get_sequence_mut(denominator)
         .unwrap()
         .add_atom(Atom::Char('3'));
 
@@ -215,7 +215,7 @@ fn places_cursor_in_subscript_and_superscript_regions() {
     ] {
         let mut tree = Tree::new();
         let container_id = {
-            let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+            let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
             root.add_atom(Atom::Char('x'));
             root.add_container(kind).unwrap()
         };
@@ -225,7 +225,7 @@ fn places_cursor_in_subscript_and_superscript_regions() {
             }
             _ => panic!("Expected script"),
         };
-        tree.get_mut_sequence(sequence)
+        tree.get_sequence_mut(sequence)
             .unwrap()
             .add_atom(Atom::Char('2'));
 

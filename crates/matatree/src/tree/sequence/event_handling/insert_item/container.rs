@@ -118,10 +118,10 @@ impl ContainerCreator {
         {
             let mut iter = children.iter();
             while let Some(Child::Container(id)) = iter.next() {
-                sequence.tree.get_mut_container(*id).unwrap().parent_id = target_id
+                sequence.tree.get_container_mut(*id).unwrap().parent_id = target_id
             }
 
-            sequence.tree.get_mut_sequence(target_id).unwrap().children = children;
+            sequence.tree.get_sequence_mut(target_id).unwrap().children = children;
 
             idx
         } else {
