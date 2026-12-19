@@ -19,7 +19,7 @@ pub trait Editor {
     fn layout<E: LayoutEngine>(&self) -> MeasurementResult<E>;
 
     fn render<R: Renderer<E>, E: LayoutEngine>(&self, area: R::Rect, canvas: &mut R::Canvas) {
-        R::render_layout(self.layout(), area, canvas, &RenderContext::none());
+        R::render_layout(self.layout(), false, area, canvas, &RenderContext::none());
     }
     fn render_with_ctx<R: Renderer<E>, E: LayoutEngine>(
         &self,
@@ -27,7 +27,7 @@ pub trait Editor {
         canvas: &mut R::Canvas,
         ctx: impl FnOnce(&Self) -> RenderContext<'_>,
     ) {
-        R::render_layout(self.layout(), area, canvas, &ctx(self));
+        R::render_layout(self.layout(), false, area, canvas, &ctx(self));
     }
 
     fn handle_event(&mut self, event: Self::Event);
@@ -135,7 +135,7 @@ impl Editor for CursoredTree {
     }
 
     fn layout<E: LayoutEngine>(&self) -> MeasurementResult<E> {
-        E::layout_sequence(self.tree.root(), Some(&self.cursor))
+        E::layout_sequence(self.tree.root(), false, Some(&self.cursor))
     }
 
     fn handle_event(&mut self, event: Self::Event) {

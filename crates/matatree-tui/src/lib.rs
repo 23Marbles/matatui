@@ -20,10 +20,26 @@ use ratatui::{
 
 use crate::{layout::RatatuiLayout, render::RatatuiRender};
 
-fn visual_width(layout: &matatree::layout::MeasurementResult<'_, RatatuiLayout>) -> u16 {
+fn measurement_and_pos_to_rect(
+    position: matatree::layout::Position<i16>,
+    measurement: matatree::layout::Measurement<i16>,
+) -> Rect {
+    let matatree::layout::Position { x, y } = position;
+
+    Rect {
+        x: x as u16,
+        y: y as u16,
+        width: measurement.width as u16,
+        height: measurement.height() as u16,
+    }
+}
+
+fn visual_width(layout: &matatree::layout::MeasurementResult<RatatuiLayout>) -> u16 {
     let cursor_width = layout
         .cursor_pos
-        .map_or(0, |(x, _, _)| x.saturating_add(1).max(0) as u16);
+        .map_or(0, |(matatree::layout::Position { x, .. }, _)| {
+            x.saturating_add(1).max(0) as u16
+        });
     (layout.measurement.width.unsigned_abs() as u16).max(cursor_width)
 }
 
@@ -63,8 +79,11 @@ impl RatatuiEditor {
     }
 
     pub fn move_left(&mut self) {
-        let layout =
-            RatatuiLayout::layout_sequence(self.tree.tree().root(), Some(self.tree.cursor_ref()));
+        let layout = RatatuiLayout::layout_sequence(
+            self.tree.tree().root(),
+            false,
+            Some(self.tree.cursor_ref()),
+        );
         let width = visual_width(&layout);
 
         let new_x_offset = self.x_offset.saturating_add(1);
@@ -86,9 +105,7 @@ impl Editor for RatatuiEditor {
         self.tree.tree()
     }
 
-    fn layout<'a, E: matatree::layout::LayoutEngine>(
-        &'a self,
-    ) -> matatree::layout::MeasurementResult<'a, E> {
+    fn layout<E: matatree::layout::LayoutEngine>(&self) -> matatree::layout::MeasurementResult<E> {
         self.tree.layout()
     }
 
@@ -156,6 +173,7 @@ impl ratatui::widgets::Widget for EditorWidget<'_> {
 
             RatatuiRender::render_layout(
                 layout,
+                false,
                 Rect {
                     x: area.x - self.x_offset,
                     ..area
@@ -199,6 +217,7 @@ impl ratatui::widgets::Widget for EditorWidget<'_> {
 
         RatatuiRender::render_layout(
             layout,
+            false,
             Rect { x: 0, ..area },
             &mut render_buf,
             &matatree::render::RenderContext::none(),

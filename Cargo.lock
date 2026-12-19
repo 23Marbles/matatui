@@ -2386,7 +2386,6 @@ dependencies = [
  "log",
  "matatree",
  "ratatui",
- "unicode-segmentation",
 ]
 
 [[package]]

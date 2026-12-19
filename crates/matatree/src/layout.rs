@@ -24,9 +24,14 @@ pub trait LayoutEngine: Sized {
     /// The algorithm which will be used in order to measure the text.
     type FontLayout: FontLayout<Self::Unit>;
 
-    fn layout_sequence(sequence: SequenceRef, cursor: Option<&Cursor>) -> MeasurementResult<Self>;
+    fn layout_sequence(
+        sequence: SequenceRef,
+        highlighted: bool,
+        cursor: Option<&Cursor>,
+    ) -> MeasurementResult<Self>;
     fn layout_container(
         container: ContainerRef,
+        highlighted: bool,
         cursor: Option<&Cursor>,
     ) -> MeasurementResult<Self>;
 }
@@ -38,7 +43,7 @@ pub enum NodeKindRef<L: LayoutEngine> {
     Char {
         ch: char,
     },
-    OperatorKind {
+    Operator {
         kind: OperatorKind,
     },
     Sequence {
@@ -79,7 +84,6 @@ impl<U: Num + Clone> Measurement<U> {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct MeasurementResult<L: LayoutEngine> {
     pub kind: NodeKindRef<L>,
-    pub highlighted: bool,
 
     /// The cursor position (if any). Is stored as (x, y, height).
     /// Is a difference from the current measurement's rect's upper left
@@ -91,6 +95,7 @@ pub struct MeasurementResult<L: LayoutEngine> {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PositionedNodeRef<L: LayoutEngine> {
     pub position: Position<L::Unit>,
+    pub highlighted: bool,
 
     pub kind: NodeKindRef<L>,
     pub measurement: Measurement<L::Unit>,

@@ -13,6 +13,7 @@ pub trait Renderer<L: LayoutEngine> {
     /// This just takes high level commands, the heavy lifting should be done in [`LayoutEngine`]
     fn render_layout(
         layout: MeasurementResult<L>,
+        highlighted: bool,
         area: Self::Rect,
         canvas: &mut Self::Canvas,
         ctx: &RenderContext<'_>,
@@ -25,7 +26,13 @@ pub trait Renderer<L: LayoutEngine> {
         canvas: &mut Self::Canvas,
         ctx: &RenderContext<'_>,
     ) {
-        Self::render_layout(L::layout_sequence(sequence, cursor), area, canvas, ctx);
+        Self::render_layout(
+            L::layout_sequence(sequence, false, cursor),
+            false,
+            area,
+            canvas,
+            ctx,
+        );
     }
     #[inline]
     fn render_container(
@@ -35,7 +42,13 @@ pub trait Renderer<L: LayoutEngine> {
         canvas: &mut Self::Canvas,
         ctx: &RenderContext<'_>,
     ) {
-        Self::render_layout(L::layout_container(container, cursor), area, canvas, ctx);
+        Self::render_layout(
+            L::layout_container(container, false, cursor),
+            false,
+            area,
+            canvas,
+            ctx,
+        );
     }
 }
 
