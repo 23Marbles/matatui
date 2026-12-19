@@ -2,18 +2,17 @@ use num_traits::Num;
 
 use crate::{
     editor::cursor::Cursor,
-    tree::{ContainerRef, SequenceRef},
+    tree::{ContainerRef, OperatorKind, SequenceRef},
 };
 
 mod position;
 pub use position::Position;
 
-/// A trait used by `LayoutEngine` implementors in order to measure the dimensions of a peice of text.
+/// A trait used by `LayoutEngine` implementors in order to measure the dimensions of a character.
 /// The measurement measures from the baseline of the text.
 pub trait FontLayout<U: Num> {
-    /// Measure the size of an &str. This comes with a width, ascent and descent
-    /// for accurate positioning around a baseline.
-    fn measure_str(&self, s: &str) -> Measurement<U>;
+    /// Measure the size of an `char`.
+    fn measure_char(&self, ch: char) -> Measurement<U>;
 }
 
 /// A trait that recursively lays out the elements of a tree as `Measurement`s
@@ -38,6 +37,9 @@ pub trait LayoutEngine: Sized {
 pub enum NodeKindRef<L: LayoutEngine> {
     Char {
         ch: char,
+    },
+    OperatorKind {
+        kind: OperatorKind,
     },
     Sequence {
         sequence: Vec<PositionedNodeRef<L>>,
