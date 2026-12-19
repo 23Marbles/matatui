@@ -2373,6 +2373,7 @@ version = "0.1.0"
 dependencies = [
  "bitflags 2.13.2",
  "num-traits",
+ "paste",
  "serde",
  "slotmap",
 ]
@@ -3121,6 +3122,12 @@ name = "parlance"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "73072a9470554c8e794778acece2312661218aaabb635600957d952cf01c716e"
+
+[[package]]
+name = "paste"
+version = "1.0.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
 
 [[package]]
 name = "peniko"

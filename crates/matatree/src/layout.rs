@@ -5,6 +5,9 @@ use crate::{
     tree::{ContainerRef, SequenceRef},
 };
 
+mod position;
+pub use position::Position;
+
 /// A trait used by `LayoutEngine` implementors in order to measure the dimensions of a peice of text.
 /// The measurement measures from the baseline of the text.
 pub trait FontLayout<U: Num> {
@@ -48,15 +51,6 @@ pub enum NodeKindRef<L: LayoutEngine> {
         middle_separator: (Position<L::Unit>, Measurement<L::Unit>),
         denominator: Box<PositionedNodeRef<L>>,
     },
-}
-
-/// A position, this is measured from the parent's top left corner
-#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
-pub struct Position<U: Num> {
-    /// x difference from the parent's x, not global
-    pub x: U,
-    /// y difference from the parent's y, not global
-    pub y: U,
 }
 
 /// A non-positioned measurement with an ascent and descent
