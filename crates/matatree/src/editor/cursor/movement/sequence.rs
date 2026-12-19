@@ -121,18 +121,12 @@ impl CursorControl for SequenceRef<'_> {
             self.get_child(cursor.child_index),
             Some(ChildRef::Atom(Atom::Char(_)))
         ) {
-            let mut iter = self.children().into_iter();
+            let mut iter = self.children().into_iter().enumerate();
 
             let _ = iter.nth(cursor.child_index);
 
-            iter.rposition(|child| !matches!(child, ChildRef::Atom(Atom::Char(_))))
-                .map_or(child_count, |i| {
-                    if i.saturating_sub(1) == cursor.child_index {
-                        i
-                    } else {
-                        i.saturating_sub(1)
-                    }
-                })
+            iter.find(|(_, child)| !matches!(child, ChildRef::Atom(Atom::Char(_))))
+                .map_or(child_count, |(i, _)| i)
         } else {
             cursor.child_index + 1
         };
