@@ -78,11 +78,11 @@ impl CursorControl for SequenceRef<'_> {
         };
 
         if cursor.child_index == 0 {
-            return self.parent()?.move_left(cursor);
+            return self.parent()?.jump_left(cursor);
         };
 
         let new_idx = if matches!(
-            self.get_child(cursor.child_index),
+            self.get_child(cursor.child_index - 1),
             Some(ChildRef::Atom(Atom::Char(_)))
         ) {
             let mut iter = self.children().into_iter();
