@@ -253,7 +253,7 @@ mod tests {
     fn negative_x_offset_preserves_viewport_clipping() {
         let mut tree = Tree::new();
         {
-            let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+            let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
             for ch in "abcdef".chars() {
                 root.add_atom(Atom::Char(ch));
             }
@@ -281,7 +281,7 @@ mod tests {
     fn visual_scroll_can_move_content_completely_offscreen() {
         let mut tree = Tree::new();
         {
-            let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+            let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
             for ch in "abc".chars() {
                 root.add_atom(Atom::Char(ch));
             }

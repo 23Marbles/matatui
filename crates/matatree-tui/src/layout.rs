@@ -28,7 +28,7 @@ impl FontLayout<i16> for RatatuiLayout {
     }
 }
 
-// ░ for empty sequence
+// Incorrect selection on characters after fractions
 impl LayoutEngine for RatatuiLayout {
     type Unit = i16;
 

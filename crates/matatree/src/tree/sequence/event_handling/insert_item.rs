@@ -28,7 +28,7 @@ pub fn handle(
             create_container(sequence, ContainerCreator::fraction(), cursor);
         }
         InsertItem::SuperScript => {
-            create_container(sequence, ContainerCreator::fraction(), cursor);
+            create_container(sequence, ContainerCreator::super_script(), cursor);
         }
         InsertItem::SubScript => {
             create_container(sequence, ContainerCreator::sub_script(), cursor);

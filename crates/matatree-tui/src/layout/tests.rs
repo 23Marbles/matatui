@@ -10,7 +10,7 @@ fn tree_with_script(
 ) -> (Tree, ContainerKind, SequenceId) {
     let mut tree = Tree::new();
     let container_id = {
-        let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+        let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
         root.add_atom(Atom::Char('x'));
         root.add_container(kind).unwrap()
     };
@@ -21,7 +21,7 @@ fn tree_with_script(
         }
         _ => panic!("Expected script"),
     };
-    tree.get_mut_sequence(sequence)
+    tree.get_sequence_mut(sequence)
         .unwrap()
         .add_atom(Atom::Char('2'));
     (tree, kind, sequence)
@@ -31,7 +31,7 @@ fn tree_with_script(
 fn cursor_after_fraction_tracks_the_following_atom() {
     let mut tree = Tree::new();
     {
-        let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+        let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
         root.add_atom(Atom::Char('a'));
         root.add_container(ContainerKind::fraction).unwrap();
         root.add_atom(Atom::Char('b'));
@@ -107,7 +107,7 @@ fn superscript_layout_occupies_the_region_above_the_baseline() {
 fn consecutive_character_children_are_grouped_together() {
     let mut tree = Tree::new();
     {
-        let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+        let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
         root.add_atom(Atom::Char('a'));
         root.add_atom(Atom::Char('b'));
         root.add_atom(Atom::Char('c'));
@@ -131,7 +131,7 @@ fn consecutive_character_children_are_grouped_together() {
 fn only_selected_character_children_are_highlighted() {
     let mut tree = Tree::new();
     {
-        let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+        let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
         root.add_atom(Atom::Char('a'));
         root.add_atom(Atom::Char('b'));
         root.add_atom(Atom::Char('c'));
