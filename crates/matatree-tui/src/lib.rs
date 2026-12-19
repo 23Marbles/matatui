@@ -20,10 +20,26 @@ use ratatui::{
 
 use crate::{layout::RatatuiLayout, render::RatatuiRender};
 
-fn visual_width(layout: &matatree::layout::MeasurementResult<'_, RatatuiLayout>) -> u16 {
+fn measurement_and_pos_to_rect(
+    position: matatree::layout::Position<i16>,
+    measurement: matatree::layout::Measurement<i16>,
+) -> Rect {
+    let matatree::layout::Position { x, y } = position;
+
+    Rect {
+        x: x as u16,
+        y: y as u16,
+        width: measurement.width as u16,
+        height: measurement.height() as u16,
+    }
+}
+
+fn visual_width(layout: &matatree::layout::MeasurementResult<RatatuiLayout>) -> u16 {
     let cursor_width = layout
         .cursor_pos
-        .map_or(0, |(x, _, _)| x.saturating_add(1).max(0) as u16);
+        .map_or(0, |(matatree::layout::Position { x, .. }, _)| {
+            x.saturating_add(1).max(0) as u16
+        });
     (layout.measurement.width.unsigned_abs() as u16).max(cursor_width)
 }
 
@@ -63,8 +79,11 @@ impl RatatuiEditor {
     }
 
     pub fn move_left(&mut self) {
-        let layout =
-            RatatuiLayout::layout_sequence(self.tree.tree().root(), Some(self.tree.cursor_ref()));
+        let layout = RatatuiLayout::layout_sequence(
+            self.tree.tree().root(),
+            false,
+            Some(self.tree.cursor_ref()),
+        );
         let width = visual_width(&layout);
 
         let new_x_offset = self.x_offset.saturating_add(1);
@@ -86,9 +105,7 @@ impl Editor for RatatuiEditor {
         self.tree.tree()
     }
 
-    fn layout<'a, E: matatree::layout::LayoutEngine>(
-        &'a self,
-    ) -> matatree::layout::MeasurementResult<'a, E> {
+    fn layout<E: matatree::layout::LayoutEngine>(&self) -> matatree::layout::MeasurementResult<E> {
         self.tree.layout()
     }
 
@@ -156,6 +173,7 @@ impl ratatui::widgets::Widget for EditorWidget<'_> {
 
             RatatuiRender::render_layout(
                 layout,
+                false,
                 Rect {
                     x: area.x - self.x_offset,
                     ..area
@@ -199,6 +217,7 @@ impl ratatui::widgets::Widget for EditorWidget<'_> {
 
         RatatuiRender::render_layout(
             layout,
+            false,
             Rect { x: 0, ..area },
             &mut render_buf,
             &matatree::render::RenderContext::none(),
@@ -233,9 +252,12 @@ mod tests {
     #[test]
     fn negative_x_offset_preserves_viewport_clipping() {
         let mut tree = Tree::new();
-        tree.get_mut_sequence(tree.root_id())
-            .unwrap()
-            .add_atom(Atom::Text("abcdef".into()));
+        {
+            let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
+            for ch in "abcdef".chars() {
+                root.add_atom(Atom::Char(ch));
+            }
+        }
         let editor = RatatuiEditor {
             tree: CursoredTree::from_tree(tree),
             x_offset: 2,
@@ -249,18 +271,21 @@ mod tests {
         );
 
         assert_eq!(buf.cell((3, 0)).unwrap().symbol(), " ");
-        assert_eq!(buf.cell((4, 0)).unwrap().symbol(), "b");
-        assert_eq!(buf.cell((5, 0)).unwrap().symbol(), "c");
-        assert_eq!(buf.cell((6, 0)).unwrap().symbol(), "d");
+        assert_eq!(buf.cell((4, 0)).unwrap().symbol(), "c");
+        assert_eq!(buf.cell((5, 0)).unwrap().symbol(), "d");
+        assert_eq!(buf.cell((6, 0)).unwrap().symbol(), "e");
         assert_eq!(buf.cell((7, 0)).unwrap().symbol(), " ");
     }
 
     #[test]
     fn visual_scroll_can_move_content_completely_offscreen() {
         let mut tree = Tree::new();
-        tree.get_mut_sequence(tree.root_id())
-            .unwrap()
-            .add_atom(Atom::Text("abc".into()));
+        {
+            let mut root = tree.get_sequence_mut(tree.root_id()).unwrap();
+            for ch in "abc".chars() {
+                root.add_atom(Atom::Char(ch));
+            }
+        }
 
         let mut editor = RatatuiEditor::from_tree(CursoredTree::from_tree(tree));
         for _ in 0..3 {

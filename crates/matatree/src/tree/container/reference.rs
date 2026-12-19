@@ -19,8 +19,10 @@ impl<'a> ContainerRef<'a> {
         self.tree
     }
 
-    pub fn parent(&self) -> Option<SequenceRef<'_>> {
-        self.tree.get_sequence(self.parent_id())
+    pub fn parent(&self) -> SequenceRef<'_> {
+        self.tree
+            .get_sequence(self.parent_id())
+            .expect("Every container has a parent")
     }
 }
 

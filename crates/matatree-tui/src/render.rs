@@ -1,17 +1,26 @@
-use std::iter::repeat_n;
-
 use matatree::{
     layout::{MeasurementResult, NodeKindRef, PositionedNodeRef},
     render::RenderContext,
 };
-use ratatui::{layout::Rect, style::Color, text::Text, widgets::Widget};
+use ratatui::{
+    layout::{Offset, Rect},
+    style::Color,
+};
 
-use crate::layout::RatatuiLayout;
+use crate::{layout::RatatuiLayout, measurement_and_pos_to_rect};
 
 #[cfg(test)]
 mod tests;
 
 pub struct RatatuiRender;
+
+const TEXT_HIGHLIGHT_COLOUR: Color = Color::Black;
+const BACKGROUND_HIGHLIGHT_COLOUR: Color = Color::White;
+
+const TEXT_COLOUR: Color = Color::White;
+const BACKGROUND_COLOUR: Color = Color::Reset;
+
+const CURSOR_COLOUR: Color = Color::Blue;
 
 impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
     type Rect = ratatui::prelude::Rect;
@@ -20,21 +29,22 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
 
     fn render_layout(
         layout: MeasurementResult<RatatuiLayout>,
+        highlighted: bool,
         area: Self::Rect,
         buf: &mut Self::Canvas,
         // TODO add context handling
         _ctx: &RenderContext<'_>,
     ) {
         fn render_positioned_node(
-            node_ref: PositionedNodeRef<'_, RatatuiLayout>,
+            node_ref: PositionedNodeRef<RatatuiLayout>,
             area: ratatui::prelude::Rect,
             buf: &mut ratatui::prelude::Buffer,
             // TODO add context handling
             _ctx: &RenderContext<'_>,
         ) {
             let (Some(x), Some(y)) = (
-                area.x.checked_add_signed(node_ref.x),
-                area.y.checked_add_signed(node_ref.y),
+                area.x.checked_add_signed(node_ref.position.x),
+                area.y.checked_add_signed(node_ref.position.y),
             ) else {
                 return;
             };
@@ -50,12 +60,20 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
                 return;
             }
 
+            let PositionedNodeRef {
+                position: _,
+                highlighted,
+                kind,
+                measurement,
+            } = node_ref;
+
             RatatuiRender::render_layout(
                 MeasurementResult {
-                    kind: node_ref.kind,
-                    measurement: node_ref.measurement,
+                    kind,
+                    measurement,
                     cursor_pos: None,
                 },
+                highlighted,
                 rect,
                 buf,
                 _ctx,
@@ -63,77 +81,73 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
         }
 
         match layout.kind {
-            NodeKindRef::Text(text) => {
-                if let Some(line_y) = area
-                    .y
-                    .checked_add_signed(layout.measurement.ascent.saturating_sub(1))
-                {
-                    Text::raw(text).centered().render(
-                        Rect {
-                            y: line_y,
-                            height: 1,
-                            width: layout.measurement.width as u16,
-                            ..area
-                        },
-                        buf,
-                    );
-                };
-            }
-            NodeKindRef::Operator(ch) => {
-                if let Some(line_y) = area
-                    .y
-                    .checked_add_signed(layout.measurement.ascent.saturating_sub(1))
-                {
-                    Text::raw(ch.to_string()).centered().render(
-                        Rect {
-                            y: line_y,
-                            height: 1,
-                            width: layout.measurement.width as u16,
-                            ..area
-                        },
-                        buf,
-                    );
-                }
-            }
-            NodeKindRef::Sequence(positioned_node_refs) => {
-                if positioned_node_refs.is_empty() {
-                    Text::raw("░").render(area, buf);
-                }
+            NodeKindRef::Char { ch } => {
+                if let Some(cell) = buf.cell_mut(area.as_position()) {
+                    cell.set_char(ch);
 
-                for node_ref in positioned_node_refs {
+                    (cell.fg, cell.bg) = if highlighted {
+                        (TEXT_HIGHLIGHT_COLOUR, BACKGROUND_HIGHLIGHT_COLOUR)
+                    } else {
+                        (TEXT_COLOUR, BACKGROUND_COLOUR)
+                    };
+                }
+            }
+            NodeKindRef::Operator { kind } => {
+                if let Some(cell) = buf.cell_mut(area.as_position()) {
+                    cell.set_char(kind.to_char());
+
+                    (cell.fg, cell.bg) = if highlighted {
+                        (TEXT_HIGHLIGHT_COLOUR, BACKGROUND_HIGHLIGHT_COLOUR)
+                    } else {
+                        (TEXT_COLOUR, BACKGROUND_COLOUR)
+                    };
+                }
+            }
+            NodeKindRef::Sequence { sequence } => {
+                for node_ref in sequence {
                     render_positioned_node(node_ref, area, buf, _ctx);
                 }
             }
+            NodeKindRef::SingleSequence { child_sequence } => {
+                render_positioned_node(*child_sequence, area, buf, _ctx);
+            }
             NodeKindRef::Fraction {
                 numerator,
+                middle_separator,
                 denominator,
             } => {
                 render_positioned_node(*numerator, area, buf, _ctx);
-                render_positioned_node(*denominator, area, buf, _ctx);
 
-                if let Some(line_y) = area
-                    .y
-                    .checked_add_signed(layout.measurement.ascent.saturating_sub(1))
                 {
-                    let text = repeat_n('─', layout.measurement.width as usize).collect::<String>();
+                    let (position, measurement) = middle_separator;
+                    let rect = measurement_and_pos_to_rect(position, measurement)
+                        + Offset::new(area.x as i32, area.y as i32);
 
-                    Text::raw(text).centered().render(
-                        Rect {
-                            y: line_y,
-                            height: 1,
-                            width: layout.measurement.width as u16,
-                            ..area
-                        },
-                        buf,
-                    );
-                };
-            }
-            NodeKindRef::SingleSequence(node_ref) => {
-                render_positioned_node(*node_ref, area, buf, _ctx);
+                    let is_thin = rect.height == 1;
+
+                    let colour = match (is_thin, highlighted) {
+                        (true, true) => (TEXT_HIGHLIGHT_COLOUR, BACKGROUND_HIGHLIGHT_COLOUR),
+                        (true, false) => (TEXT_COLOUR, BACKGROUND_COLOUR),
+                        (false, true) => (BACKGROUND_HIGHLIGHT_COLOUR, TEXT_HIGHLIGHT_COLOUR),
+                        (false, false) => (BACKGROUND_COLOUR, TEXT_COLOUR),
+                    };
+
+                    for position in rect.positions() {
+                        if let Some(cell) = buf.cell_mut(position) {
+                            if is_thin {
+                                cell.set_char('─');
+                            }
+
+                            (cell.fg, cell.bg) = colour;
+                        }
+                    }
+                }
+
+                render_positioned_node(*denominator, area, buf, _ctx);
             }
         }
 
-        if let Some((x, y, height)) = layout.cursor_pos {
+        if let Some((matatree::layout::Position { x, y }, height)) = layout.cursor_pos {
             for y_offset in 0..height {
                 let Some(cell) = area.x.checked_add_signed(x).and_then(|x| {
                     area.y
@@ -144,7 +158,7 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
                     continue;
                 };
 
-                (cell.fg, cell.bg) = (cell.bg, Color::LightBlue);
+                (cell.fg, cell.bg) = (BACKGROUND_COLOUR, CURSOR_COLOUR);
             }
         }
     }

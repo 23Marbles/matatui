@@ -98,6 +98,7 @@ pub struct ContainerMut<'a> {
     /// Mutating tree must not allow `Self::id` to become invalid
     pub(super) tree: &'a mut Tree,
 }
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct OwnedContainer(pub OwnedContainerKind);

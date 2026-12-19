@@ -1,4 +1,4 @@
-use std::ops::Range;
+use std::ops::RangeBounds;
 
 use super::*;
 
@@ -6,13 +6,13 @@ impl Tree {
     pub fn move_children(
         &mut self,
         src: SequenceId,
-        src_range: impl Into<Range<usize>>,
+        src_range: impl RangeBounds<usize>,
         dst: SequenceId,
         dest_index: usize,
     ) {
         assert!(
             self.sequences
-                .get(src)
+                .get(dst)
                 .is_some_and(|seq| dest_index <= seq.children.len())
         );
 
@@ -21,7 +21,7 @@ impl Tree {
             .get_mut(src)
             .unwrap()
             .children
-            .drain(src_range.into())
+            .drain(src_range)
             .collect();
 
         for child in moved_children.iter_mut() {

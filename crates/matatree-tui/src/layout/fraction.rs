@@ -6,17 +6,22 @@ use matatree::{layout::MeasurementResult, tree::SequenceId};
 
 use super::*;
 
-pub fn layout_fraction<'a>(
-    container: ContainerRef<'a>,
+pub fn layout_fraction(
+    container: ContainerRef<'_>,
     cursor: Option<&Cursor>,
+    highlighted: bool,
     numerator: SequenceId,
     denominator: SequenceId,
-) -> MeasurementResult<'a, RatatuiLayout> {
+) -> RatatuiMeasurementResult {
     let MeasurementResult {
         kind: numerator_kind,
         measurement: numerator_measurement,
         cursor_pos: cursor_pos1,
-    } = RatatuiLayout::layout_sequence(container.tree().get_sequence(numerator).unwrap(), cursor);
+    } = RatatuiLayout::layout_sequence(
+        container.tree().get_sequence(numerator).unwrap(),
+        highlighted,
+        cursor,
+    );
 
     let MeasurementResult {
         kind: denominator_kind,
@@ -24,6 +29,7 @@ pub fn layout_fraction<'a>(
         cursor_pos: cursor_pos2,
     } = RatatuiLayout::layout_sequence(
         container.tree().get_sequence(denominator).unwrap(),
+        highlighted,
         if cursor_pos1.is_none() { cursor } else { None },
     );
 
@@ -33,37 +39,60 @@ pub fn layout_fraction<'a>(
         descent: denominator_measurement.height(),
     };
 
-    let numerator_node: PositionedNodeRef<'a, RatatuiLayout> = {
+    let numerator_node: PositionedNodeRef<RatatuiLayout> = {
         PositionedNodeRef {
-            // The width is 2 greater than this or bigger so this never panics in release
-            x: (measurement.width - numerator_measurement.width) / 2,
-            y: 0,
+            position: Position {
+                // The width is 2 greater than this or bigger so this never panics in release
+                x: (measurement.width - numerator_measurement.width) / 2,
+                y: 0,
+            },
             kind: numerator_kind,
             measurement: numerator_measurement,
+            highlighted,
         }
     };
 
-    let denominator_node: PositionedNodeRef<'a, RatatuiLayout> = {
+    let denom_position = Position {
+        // The width is 2 greater than this or bigger so this never panics in release
+        x: (measurement.width - denominator_measurement.width) / 2,
+        // The denominator_measurement's height is part of measurement so it must be less
+        y: measurement.height() - denominator_measurement.height(),
+    };
+
+    let denominator_node: PositionedNodeRef<RatatuiLayout> = {
         PositionedNodeRef {
-            // The width is 2 greater than this or bigger so this never panics in release
-            x: (measurement.width - denominator_measurement.width) / 2,
-            // The denominator_measurement's height is part of measurement so it must be less
-            y: measurement.height() - denominator_measurement.height(),
+            position: denom_position,
             kind: denominator_kind,
             measurement: denominator_measurement,
+            highlighted,
         }
+    };
+
+    let fraction_divider_measurement = Measurement {
+        ascent: 1,
+        descent: 0,
+        ..measurement
+    };
+
+    let fraction_diver_position = Position {
+        x: 0,
+        ..denom_position.sub_y(1)
     };
 
     let cursor_pos = (|| match (cursor_pos1, cursor_pos2) {
         (None, None) => None,
-        (Some((x, y, h)), None) => Some((
-            x.checked_add(numerator_node.x)?,
-            y.checked_add(numerator_node.y)?,
+        (Some((Position { x, y }, h)), None) => Some((
+            Position {
+                x: x.checked_add(numerator_node.position.x)?,
+                y: y.checked_add(numerator_node.position.y)?,
+            },
             h,
         )),
-        (None, Some((x, y, h))) => Some((
-            x.checked_add(denominator_node.x)?,
-            y.checked_add(denominator_node.y)?,
+        (None, Some((Position { x, y }, h))) => Some((
+            Position {
+                x: x.checked_add(denominator_node.position.x)?,
+                y: y.checked_add(denominator_node.position.y)?,
+            },
             h,
         )),
         (Some(_), Some(_)) => {
@@ -79,6 +108,7 @@ pub fn layout_fraction<'a>(
         kind: NodeKindRef::Fraction {
             numerator: Box::new(numerator_node),
             denominator: Box::new(denominator_node),
+            middle_separator: (fraction_diver_position, fraction_divider_measurement),
         },
         cursor_pos,
     }

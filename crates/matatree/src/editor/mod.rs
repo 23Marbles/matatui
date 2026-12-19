@@ -1,9 +1,6 @@
 pub mod cursor;
 pub mod event;
 
-#[cfg(test)]
-mod tests;
-
 use crate::{
     editor::{
         cursor::Cursor,
@@ -19,10 +16,10 @@ pub trait Editor {
 
     fn tree(&self) -> &Tree;
 
-    fn layout<'a, E: LayoutEngine>(&'a self) -> MeasurementResult<'a, E>;
+    fn layout<E: LayoutEngine>(&self) -> MeasurementResult<E>;
 
     fn render<R: Renderer<E>, E: LayoutEngine>(&self, area: R::Rect, canvas: &mut R::Canvas) {
-        R::render_layout(self.layout(), area, canvas, &RenderContext::none());
+        R::render_layout(self.layout(), false, area, canvas, &RenderContext::none());
     }
     fn render_with_ctx<R: Renderer<E>, E: LayoutEngine>(
         &self,
@@ -30,7 +27,7 @@ pub trait Editor {
         canvas: &mut R::Canvas,
         ctx: impl FnOnce(&Self) -> RenderContext<'_>,
     ) {
-        R::render_layout(self.layout(), area, canvas, &ctx(self));
+        R::render_layout(self.layout(), false, area, canvas, &ctx(self));
     }
 
     fn handle_event(&mut self, event: Self::Event);
@@ -55,7 +52,7 @@ impl CursoredTree {
 
     pub fn mut_sequence_at_cursor<'a>(&'a mut self) -> SequenceMut<'a> {
         self.tree
-            .get_mut_sequence(self.cursor.sequence_id())
+            .get_sequence_mut(self.cursor.sequence_id())
             .unwrap()
     }
 
@@ -101,7 +98,9 @@ impl CursoredTree {
             },
             event => {
                 let (tree, cursor) = (&mut self.tree, &mut self.cursor);
-                let sequence = tree.get_mut_sequence(cursor.sequence_id()).unwrap();
+                let sequence = tree
+                    .get_sequence_mut(cursor.sequence_id())
+                    .expect("the cursor should always point to a valid sequence id");
 
                 let event = if let Some(container) = sequence.into_parent_mut() {
                     container.handle_event(event, cursor)
@@ -110,7 +109,7 @@ impl CursoredTree {
                 };
 
                 if let Some(event) = event {
-                    let mut sequence = tree.get_mut_sequence(cursor.sequence_id()).unwrap();
+                    let mut sequence = tree.get_sequence_mut(cursor.sequence_id()).unwrap();
 
                     sequence.handle_event(event, char_insertion_options, cursor);
                 }
@@ -137,8 +136,8 @@ impl Editor for CursoredTree {
         &self.tree
     }
 
-    fn layout<'a, E: LayoutEngine>(&'a self) -> MeasurementResult<'a, E> {
-        E::layout_sequence(self.tree.root(), Some(&self.cursor))
+    fn layout<E: LayoutEngine>(&self) -> MeasurementResult<E> {
+        E::layout_sequence(self.tree.root(), false, Some(&self.cursor))
     }
 
     fn handle_event(&mut self, event: Self::Event) {

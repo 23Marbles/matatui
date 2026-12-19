@@ -10,8 +10,12 @@ impl ContainerMut<'_> {
             event::Event::MoveCursorLogical { .. } => {
                 unimplemented!("Should be handled by the editor")
             }
-            event::Event::Backspace => deletion::handle_backspace(self, cursor),
-            event::Event::Delete => deletion::handle_delete(self, cursor),
+            event::Event::Backspace if cursor.highlight.is_none() => {
+                deletion::handle_backspace(self, cursor)
+            }
+            event::Event::Delete if cursor.highlight.is_none() => {
+                deletion::handle_delete(self, cursor)
+            }
             event => Some(event),
         }
     }
