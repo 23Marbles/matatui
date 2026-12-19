@@ -3,17 +3,11 @@ use std::{sync::Arc, thread};
 
 use std::{fs, io::Read, path::PathBuf};
 
-#[cfg(feature = "gui")]
-use clap::Parser;
-#[cfg(not(feature = "gui"))]
 use clap::Parser;
 #[cfg(feature = "gui")]
 use eframe::NativeOptions;
 #[cfg(feature = "gui")]
 use matatree::editor::CursoredTree;
-#[cfg(feature = "gui")]
-use matatree_tui::RatatuiEditor;
-#[cfg(not(feature = "gui"))]
 use matatree_tui::RatatuiEditor;
 
 #[cfg(not(feature = "gui"))]
