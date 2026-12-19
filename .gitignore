@@ -1,3 +1,4 @@
 /target
 ratatui_showcase_log
 /recordings
+/crates/matatree-tui/examples/recording-tui.rs
