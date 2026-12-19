@@ -57,9 +57,10 @@ impl LayoutEngine for RatatuiLayout {
             let child_highlighted = highlighted_range
                 .as_ref()
                 .is_some_and(|range| range.contains(&index));
+            let child_highlighted = highlighted || child_highlighted;
 
             match child {
-                ChildRef::Atom(atom) => results.push((highlighted, layout_atom(atom))),
+                ChildRef::Atom(atom) => results.push((child_highlighted, layout_atom(atom))),
                 ChildRef::Container(container_ref) => {
                     let res = match container_ref.kind() {
                         ContainerKind::SubScript { sequence }
@@ -98,7 +99,7 @@ impl LayoutEngine for RatatuiLayout {
                     measurement.ascent = max(res.measurement.ascent, measurement.ascent);
                     measurement.descent = max(res.measurement.descent, measurement.descent);
 
-                    results.push((highlighted, res));
+                    results.push((child_highlighted, res));
                 }
             }
         }
@@ -141,63 +142,43 @@ impl LayoutEngine for RatatuiLayout {
             ));
         }
 
+        let mut previous_was_char = false;
+
         for (idx, (highlighted, res)) in results.into_iter().enumerate() {
-            if idx > 0 {
+            let is_char = matches!(res.kind, NodeKindRef::Char { .. });
+
+            if cursor_child.is_some_and(|cursor_idx| cursor_idx == idx && idx > 0) {
+                let (y, height) = match &res.kind {
+                    NodeKindRef::Char { .. } | NodeKindRef::Operator { .. } => {
+                        (measurement.ascent - 1, 1)
+                    }
+                    NodeKindRef::SingleSequence { .. } => (measurement.ascent - 1, 1),
+                    NodeKindRef::Fraction { .. } => (
+                        measurement.ascent - res.measurement.ascent,
+                        res.measurement.height(),
+                    ),
+                    NodeKindRef::Sequence { .. } => {
+                        unreachable!("Sequence cannot be a child of a sequence")
+                    }
+                };
+
+                cursor_pos = Some((
+                    Position {
+                        x: current_x_pos,
+                        y,
+                    },
+                    height,
+                ));
+            }
+
+            if idx > 0 && !(previous_was_char && is_char) {
                 current_x_pos += 1;
             }
+            previous_was_char = is_char;
 
             let child_y = measurement.ascent - res.measurement.ascent;
 
-            if let Some(cursor_idx) = cursor_child {
-                if cursor_idx == idx {
-                    let (x_text_offset, y_text_offset, height) = match &res.kind {
-                        NodeKindRef::Char { .. } => (0, None, 1),
-                        NodeKindRef::Operator { .. } => (
-                            if let Some(
-                                ChildRef::Container(_) | ChildRef::Atom(Atom::Operator(_)),
-                            ) = cursor_idx
-                                .checked_add(1)
-                                .and_then(|idx| sequence.get_child(idx))
-                            {
-                                0
-                            } else {
-                                1
-                            },
-                            None,
-                            1,
-                        ),
-                        NodeKindRef::SingleSequence { .. } => {
-                            (res.measurement.width.saturating_sub(1), None, 1)
-                        }
-                        NodeKindRef::Fraction { .. } => (
-                            if let Some(
-                                ChildRef::Container(_) | ChildRef::Atom(Atom::Operator(_)),
-                            ) = cursor_idx
-                                .checked_add(1)
-                                .and_then(|idx| sequence.get_child(idx))
-                            {
-                                res.measurement.width.saturating_sub(1)
-                            } else {
-                                res.measurement.width
-                            },
-                            Some(measurement.ascent - res.measurement.ascent),
-                            res.measurement.height(),
-                        ),
-                        NodeKindRef::Sequence { .. } => {
-                            unreachable!("Sequence cannot be a child of a sequence")
-                        }
-                    };
-                    cursor_pos = current_x_pos.checked_add(x_text_offset).and_then(|x| {
-                        Some((
-                            Position {
-                                x: x.checked_add(1)?,
-                                y: y_text_offset.unwrap_or(measurement.ascent - 1),
-                            },
-                            height,
-                        ))
-                    });
-                }
-            } else if !this_sequence_highlighted {
+            if cursor_child.is_none() && !this_sequence_highlighted {
                 cursor_pos = cursor_pos.or_else(|| {
                     res.cursor_pos.and_then(|(position, h)| {
                         Some((
@@ -221,6 +202,32 @@ impl LayoutEngine for RatatuiLayout {
             });
 
             current_x_pos += res.measurement.width;
+        }
+
+        if cursor_child == Some(positioned_children.len()) {
+            let (y, height) = match &positioned_children.last().map(|node| &node.kind) {
+                Some(NodeKindRef::Char { .. } | NodeKindRef::Operator { .. })
+                | Some(NodeKindRef::SingleSequence { .. }) => (measurement.ascent - 1, 1),
+                Some(NodeKindRef::Fraction { .. }) => {
+                    let fraction = positioned_children.last().unwrap();
+                    (
+                        measurement.ascent - fraction.measurement.ascent,
+                        fraction.measurement.height(),
+                    )
+                }
+                Some(NodeKindRef::Sequence { .. }) => {
+                    unreachable!("Sequence cannot be a child of a sequence")
+                }
+                None => (measurement.ascent - 1, 1),
+            };
+
+            cursor_pos = Some((
+                Position {
+                    x: current_x_pos,
+                    y,
+                },
+                height,
+            ));
         }
 
         measurement.width = max(current_x_pos, 1);

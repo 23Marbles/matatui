@@ -38,6 +38,13 @@ pub trait LayoutEngine: Sized {
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(
+    feature = "serde",
+    serde(bound(
+        serialize = "L::Unit: serde::Serialize, L: serde::Serialize",
+        deserialize = "L::Unit: serde::Deserialize<'de>, L: serde::Deserialize<'de>"
+    ))
+)]
 /// A reference to a specific kind of node for rendering purposes
 pub enum NodeKindRef<L: LayoutEngine> {
     Char {
@@ -62,6 +69,7 @@ pub enum NodeKindRef<L: LayoutEngine> {
 
 /// A non-positioned measurement with an ascent and descent
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Measurement<U: Num> {
     /// The width of the measurement
     pub width: U,
@@ -82,6 +90,13 @@ impl<U: Num + Clone> Measurement<U> {
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(
+    feature = "serde",
+    serde(bound(
+        serialize = "L::Unit: serde::Serialize, L: serde::Serialize",
+        deserialize = "L::Unit: serde::Deserialize<'de>, L: serde::Deserialize<'de>"
+    ))
+)]
 pub struct MeasurementResult<L: LayoutEngine> {
     pub kind: NodeKindRef<L>,
 
@@ -93,6 +108,13 @@ pub struct MeasurementResult<L: LayoutEngine> {
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(
+    feature = "serde",
+    serde(bound(
+        serialize = "L::Unit: serde::Serialize, L: serde::Serialize",
+        deserialize = "L::Unit: serde::Deserialize<'de>, L: serde::Deserialize<'de>"
+    ))
+)]
 pub struct PositionedNodeRef<L: LayoutEngine> {
     pub position: Position<L::Unit>,
     pub highlighted: bool,

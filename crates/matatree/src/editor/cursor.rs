@@ -128,7 +128,9 @@ impl CursoredTree {
             self.cursor.highlight = Some(HighlightPath::from_anchor_pos(self.cursor.child_index))
         }
 
-        self.move_right();
+        if let Some(c) = self.sequence_at_cursor().move_right(self.cursor.clone()) {
+            self.cursor = c
+        };
     }
 
     pub fn selection_move_left(&mut self) {
@@ -136,7 +138,9 @@ impl CursoredTree {
             self.cursor.highlight = Some(HighlightPath::from_anchor_pos(self.cursor.child_index))
         }
 
-        self.move_left();
+        if let Some(c) = self.sequence_at_cursor().move_left(self.cursor.clone()) {
+            self.cursor = c
+        };
     }
 
     pub fn jump_left(&mut self) {
@@ -160,7 +164,9 @@ impl CursoredTree {
             self.cursor.highlight = Some(HighlightPath::from_anchor_pos(self.cursor.child_index))
         }
 
-        self.jump_right();
+        if let Some(c) = self.sequence_at_cursor().jump_right(self.cursor.clone()) {
+            self.cursor = c
+        };
     }
 
     pub fn selection_jump_left(&mut self) {
@@ -168,6 +174,8 @@ impl CursoredTree {
             self.cursor.highlight = Some(HighlightPath::from_anchor_pos(self.cursor.child_index))
         }
 
-        self.jump_left();
+        if let Some(c) = self.sequence_at_cursor().jump_left(self.cursor.clone()) {
+            self.cursor = c
+        };
     }
 }

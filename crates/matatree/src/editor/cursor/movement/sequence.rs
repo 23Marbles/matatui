@@ -47,7 +47,7 @@ impl CursorControl for SequenceRef<'_> {
         let current_idx = cursor.child_index;
 
         if current_idx >= child_count {
-            return Some(cursor.with_pos(self.parent()?.leftmost_cursor()));
+            return self.parent()?.move_right(cursor);
         };
 
         if let Some(ChildRef::Container(container_ref)) = self.get_child(current_idx) {
@@ -114,7 +114,7 @@ impl CursorControl for SequenceRef<'_> {
         let child_count = self.child_count();
 
         if cursor.child_index >= child_count {
-            return Some(cursor.with_pos(self.parent()?.leftmost_cursor()));
+            return self.parent()?.jump_right(cursor);
         };
 
         let new_idx = if matches!(

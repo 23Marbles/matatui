@@ -12,11 +12,11 @@ fn renders_fraction_and_surrounding_atoms_on_expected_rows() {
     let mut tree = Tree::new();
     let fraction_id = {
         let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
-        root.add_atom(Atom::Text("2".into()));
+        root.add_atom(Atom::Char('2'));
         root.add_atom(Atom::Operator(matatree::tree::OperatorKind::Add));
         let fraction_id = root.add_container(ContainerKind::fraction).unwrap();
         root.add_atom(Atom::Operator(matatree::tree::OperatorKind::Sub));
-        root.add_atom(Atom::Text("5".into()));
+        root.add_atom(Atom::Char('5'));
         fraction_id
     };
 
@@ -31,16 +31,17 @@ fn renders_fraction_and_surrounding_atoms_on_expected_rows() {
     };
     tree.get_mut_sequence(numerator)
         .unwrap()
-        .add_atom(Atom::Text("x".into()));
+        .add_atom(Atom::Char('x'));
     tree.get_mut_sequence(denominator)
         .unwrap()
-        .add_atom(Atom::Text("3".into()));
+        .add_atom(Atom::Char('3'));
 
-    let layout = RatatuiLayout::layout_sequence(tree.root(), None);
+    let layout = RatatuiLayout::layout_sequence(tree.root(), false, None);
     let mut buf = ratatui::buffer::Buffer::empty(Rect::new(0, 0, 20, 10));
 
     RatatuiRender::render_layout(
         layout,
+        false,
         Rect::new(0, 1, 20, 8),
         &mut buf,
         &RenderContext::none(),
@@ -68,7 +69,7 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
         let mut root = subscript_tree
             .get_mut_sequence(subscript_tree.root_id())
             .unwrap();
-        root.add_atom(Atom::Text("x".into()));
+        root.add_atom(Atom::Char('x'));
         root.add_container(|[sequence]| ContainerKind::sub_script([sequence]))
             .unwrap()
     };
@@ -79,11 +80,12 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
     subscript_tree
         .get_mut_sequence(subscript_sequence)
         .unwrap()
-        .add_atom(Atom::Text("2".into()));
-    let subscript_layout = RatatuiLayout::layout_sequence(subscript_tree.root(), None);
+        .add_atom(Atom::Char('2'));
+    let subscript_layout = RatatuiLayout::layout_sequence(subscript_tree.root(), false, None);
     let mut subscript_buf = ratatui::buffer::Buffer::empty(Rect::new(0, 0, 5, 3));
     RatatuiRender::render_layout(
         subscript_layout,
+        false,
         Rect::new(0, 0, 5, 3),
         &mut subscript_buf,
         &RenderContext::none(),
@@ -96,7 +98,7 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
         let mut root = superscript_tree
             .get_mut_sequence(superscript_tree.root_id())
             .unwrap();
-        root.add_atom(Atom::Text("x".into()));
+        root.add_atom(Atom::Char('x'));
         root.add_container(|[sequence]| ContainerKind::super_script([sequence]))
             .unwrap()
     };
@@ -111,11 +113,12 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
     superscript_tree
         .get_mut_sequence(superscript_sequence)
         .unwrap()
-        .add_atom(Atom::Text("3".into()));
-    let superscript_layout = RatatuiLayout::layout_sequence(superscript_tree.root(), None);
+        .add_atom(Atom::Char('3'));
+    let superscript_layout = RatatuiLayout::layout_sequence(superscript_tree.root(), false, None);
     let mut superscript_buf = ratatui::buffer::Buffer::empty(Rect::new(0, 0, 5, 3));
     RatatuiRender::render_layout(
         superscript_layout,
+        false,
         Rect::new(0, 0, 5, 3),
         &mut superscript_buf,
         &RenderContext::none(),
@@ -127,25 +130,36 @@ fn renders_subscript_below_and_superscript_above_the_baseline() {
 #[test]
 fn places_cursor_at_text_boundaries() {
     let mut tree = Tree::new();
-    tree.get_mut_sequence(tree.root_id())
-        .unwrap()
-        .add_atom(Atom::Text("abc".into()));
+    {
+        let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+        root.add_atom(Atom::Char('a'));
+        root.add_atom(Atom::Char('b'));
+        root.add_atom(Atom::Char('c'));
+    }
 
     let mut cursored_tree = CursoredTree::from_tree(tree);
     let layout = RatatuiLayout::layout_sequence(
         cursored_tree.tree().root(),
+        false,
         Some(cursored_tree.cursor_ref()),
     );
-    assert_eq!(layout.cursor_pos, Some((0, 0, 1)));
+    assert_eq!(
+        layout.cursor_pos,
+        Some((matatree::layout::Position { x: 0, y: 0 }, 1))
+    );
 
     for _ in 0..3 {
         cursored_tree.move_right();
     }
     let layout = RatatuiLayout::layout_sequence(
         cursored_tree.tree().root(),
+        false,
         Some(cursored_tree.cursor_ref()),
     );
-    assert_eq!(layout.cursor_pos, Some((3, 0, 1)));
+    assert_eq!(
+        layout.cursor_pos,
+        Some((matatree::layout::Position { x: 3, y: 0 }, 1))
+    );
 }
 
 #[test]
@@ -164,21 +178,25 @@ fn places_cursor_in_a_fraction_after_the_fraction() {
     };
     tree.get_mut_sequence(numerator)
         .unwrap()
-        .add_atom(Atom::Text("x".into()));
+        .add_atom(Atom::Char('x'));
     tree.get_mut_sequence(denominator)
         .unwrap()
-        .add_atom(Atom::Text("3".into()));
+        .add_atom(Atom::Char('3'));
 
     let mut cursored_tree = CursoredTree::from_tree(tree);
-    for _ in 0..5 {
+    for _ in 0..6 {
         cursored_tree.move_right();
     }
 
     let layout = RatatuiLayout::layout_sequence(
         cursored_tree.tree().root(),
+        false,
         Some(cursored_tree.cursor_ref()),
     );
-    assert_eq!(layout.cursor_pos, Some((5, 0, 3)));
+    assert_eq!(
+        layout.cursor_pos,
+        Some((matatree::layout::Position { x: 4, y: 0 }, 3))
+    );
 }
 
 #[test]
@@ -198,7 +216,7 @@ fn places_cursor_in_subscript_and_superscript_regions() {
         let mut tree = Tree::new();
         let container_id = {
             let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
-            root.add_atom(Atom::Text("x".into()));
+            root.add_atom(Atom::Char('x'));
             root.add_container(kind).unwrap()
         };
         let sequence = match tree.get_container(container_id).unwrap().kind() {
@@ -209,7 +227,7 @@ fn places_cursor_in_subscript_and_superscript_regions() {
         };
         tree.get_mut_sequence(sequence)
             .unwrap()
-            .add_atom(Atom::Text("2".into()));
+            .add_atom(Atom::Char('2'));
 
         let mut cursored_tree = CursoredTree::from_tree(tree);
         cursored_tree.move_right();
@@ -217,8 +235,12 @@ fn places_cursor_in_subscript_and_superscript_regions() {
 
         let layout = RatatuiLayout::layout_sequence(
             cursored_tree.tree().root(),
+            false,
             Some(cursored_tree.cursor_ref()),
         );
-        assert_eq!(layout.cursor_pos, expected);
+        assert_eq!(
+            layout.cursor_pos,
+            expected.map(|(x, y, h)| (matatree::layout::Position { x, y }, h))
+        );
     }
 }

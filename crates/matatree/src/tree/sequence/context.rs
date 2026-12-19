@@ -81,12 +81,17 @@ impl CursorContext<'_> {
             } => before_cursor,
         };
 
-        while let Some(Child::Atom(Atom::Char(ch_a))) = before_cursor.split_off_last()
-            && let Some(ch_b) = chars.next()
-            && *ch_a == ch_b
-        {
+        while let Some(Child::Atom(Atom::Char(ch_a))) = before_cursor.split_off_last() {
+            let Some(ch_b) = chars.next() else {
+                return false;
+            };
+
+            if *ch_a != ch_b {
+                return false;
+            }
+
             if chars.peek().is_none() {
-                break;
+                return true;
             }
         }
 
@@ -104,12 +109,17 @@ impl CursorContext<'_> {
             } => after_cursor,
         };
 
-        while let Some(Child::Atom(Atom::Char(ch_a))) = after_cursor.split_off_first()
-            && let Some(ch_b) = chars.next()
-            && *ch_a == ch_b
-        {
+        while let Some(Child::Atom(Atom::Char(ch_a))) = after_cursor.split_off_first() {
+            let Some(ch_b) = chars.next() else {
+                return false;
+            };
+
+            if *ch_a != ch_b {
+                return false;
+            }
+
             if chars.peek().is_none() {
-                break;
+                return true;
             }
         }
 
@@ -234,9 +244,21 @@ mod test {
     }
 
     #[test]
+    fn after_one_char_mismatch_does_not_match() {
+        let context = make_cursor_char_context!([], ['l' 'l' 'o']);
+        assert!(!context.after_cursor_matches_text("x"))
+    }
+
+    #[test]
     fn before_chars_not_matches_text() {
         let context = make_cursor_char_context!(['h' 'e'], ['l' 'l' 'o']);
         assert!(!context.before_cursor_matches_text("llo"))
+    }
+
+    #[test]
+    fn before_one_char_mismatch_does_not_match() {
+        let context = make_cursor_char_context!(['h' 'e'], []);
+        assert!(!context.before_cursor_matches_text("h"))
     }
 
     #[test]

@@ -2,6 +2,7 @@ use num_traits::{ConstZero, Num};
 
 /// A position, this is measured from the parent's top left corner
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Position<U: Num> {
     /// x difference from the parent's x, not global
     pub x: U,

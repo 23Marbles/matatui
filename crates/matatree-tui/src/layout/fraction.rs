@@ -76,7 +76,7 @@ pub fn layout_fraction(
 
     let fraction_diver_position = Position {
         x: 0,
-        ..denom_position.add_y(1)
+        ..denom_position.sub_y(1)
     };
 
     let cursor_pos = (|| match (cursor_pos1, cursor_pos2) {

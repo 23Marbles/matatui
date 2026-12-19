@@ -98,7 +98,10 @@ impl CursoredTree {
             },
             event => {
                 let (tree, cursor) = (&mut self.tree, &mut self.cursor);
-                let sequence = tree.get_mut_sequence(cursor.sequence_id()).unwrap();
+                // ERROR: Expect currently reachable
+                let sequence = tree
+                    .get_mut_sequence(cursor.sequence_id())
+                    .expect("the cursor should always point to a valid sequence id");
 
                 let event = if let Some(container) = sequence.into_parent_mut() {
                     container.handle_event(event, cursor)

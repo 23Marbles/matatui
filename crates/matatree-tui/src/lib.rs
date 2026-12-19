@@ -252,9 +252,12 @@ mod tests {
     #[test]
     fn negative_x_offset_preserves_viewport_clipping() {
         let mut tree = Tree::new();
-        tree.get_mut_sequence(tree.root_id())
-            .unwrap()
-            .add_atom(Atom::Text("abcdef".into()));
+        {
+            let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+            for ch in "abcdef".chars() {
+                root.add_atom(Atom::Char(ch));
+            }
+        }
         let editor = RatatuiEditor {
             tree: CursoredTree::from_tree(tree),
             x_offset: 2,
@@ -268,18 +271,21 @@ mod tests {
         );
 
         assert_eq!(buf.cell((3, 0)).unwrap().symbol(), " ");
-        assert_eq!(buf.cell((4, 0)).unwrap().symbol(), "b");
-        assert_eq!(buf.cell((5, 0)).unwrap().symbol(), "c");
-        assert_eq!(buf.cell((6, 0)).unwrap().symbol(), "d");
+        assert_eq!(buf.cell((4, 0)).unwrap().symbol(), "c");
+        assert_eq!(buf.cell((5, 0)).unwrap().symbol(), "d");
+        assert_eq!(buf.cell((6, 0)).unwrap().symbol(), "e");
         assert_eq!(buf.cell((7, 0)).unwrap().symbol(), " ");
     }
 
     #[test]
     fn visual_scroll_can_move_content_completely_offscreen() {
         let mut tree = Tree::new();
-        tree.get_mut_sequence(tree.root_id())
-            .unwrap()
-            .add_atom(Atom::Text("abc".into()));
+        {
+            let mut root = tree.get_mut_sequence(tree.root_id()).unwrap();
+            for ch in "abc".chars() {
+                root.add_atom(Atom::Char(ch));
+            }
+        }
 
         let mut editor = RatatuiEditor::from_tree(CursoredTree::from_tree(tree));
         for _ in 0..3 {

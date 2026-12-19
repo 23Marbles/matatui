@@ -49,25 +49,56 @@ pub fn new_char_text_matches_take(
     let left_cursor = context.left_cursor();
     let right_cursor = context.right_cursor();
 
-    let _ = sequence.children.drain(left_cursor - left_len..left_cursor);
     let _ = sequence
         .children
         .drain(right_cursor..right_cursor + right_len);
+
+    let _ = sequence.children.drain(left_cursor - left_len..left_cursor);
 
     cursor.set_index(left_cursor - left_len);
 
     true
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tree::Tree;
+
+    #[test]
+    fn text_match_removes_suffix_after_left_drain() {
+        let mut tree = Tree::new();
+        {
+            let mut sequence = tree.get_mut_sequence(tree.root_id()).unwrap();
+            for ch in "ac".chars() {
+                sequence.add_atom(Atom::Char(ch));
+            }
+        }
+
+        let mut cursor = Cursor::new(&tree);
+        cursor.set_index(1);
+        let mut sequence = tree.get_mut_sequence(tree.root_id()).unwrap();
+
+        assert!(new_char_text_matches_take(
+            &mut sequence,
+            &mut cursor,
+            "abc",
+            'b'
+        ));
+        assert_eq!(cursor.child_index(), 0);
+        assert!(sequence.children.is_empty());
+    }
+}
+
 type OperatorStrAlias = (&'static str, OperatorKind);
 
 static OPERATOR_ALIASES: &[OperatorStrAlias] = &[
-    (">", OperatorKind::LessThan),
+    ("<", OperatorKind::LessThan),
     ("lt", OperatorKind::LessThan),
     ("le", OperatorKind::LessThanOrEqual),
     ("=", OperatorKind::Equal),
     ("equal", OperatorKind::Equal),
-    ("<", OperatorKind::GreaterThan),
+    (">", OperatorKind::GreaterThan),
     ("gt", OperatorKind::GreaterThan),
     ("ge", OperatorKind::GreaterThanOrEqual),
     ("+", OperatorKind::Add),

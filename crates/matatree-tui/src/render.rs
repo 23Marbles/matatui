@@ -14,11 +14,13 @@ mod tests;
 
 pub struct RatatuiRender;
 
-const BACKGROUND_HIGHLIGHT_COLOUR: Color = Color::White;
 const TEXT_HIGHLIGHT_COLOUR: Color = Color::Black;
-const CURSOR_COLOUR: Color = Color::LightBlue;
+const BACKGROUND_HIGHLIGHT_COLOUR: Color = Color::White;
+
 const TEXT_COLOUR: Color = Color::White;
-const BACKGROUND_COLOUR: Color = Color::White;
+const BACKGROUND_COLOUR: Color = Color::Reset;
+
+const CURSOR_COLOUR: Color = Color::LightBlue;
 
 impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
     type Rect = ratatui::prelude::Rect;

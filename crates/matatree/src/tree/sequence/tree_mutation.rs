@@ -12,7 +12,7 @@ impl Tree {
     ) {
         assert!(
             self.sequences
-                .get(src)
+                .get(dst)
                 .is_some_and(|seq| dest_index <= seq.children.len())
         );
 
