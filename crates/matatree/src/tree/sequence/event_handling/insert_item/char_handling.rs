@@ -88,6 +88,27 @@ mod tests {
         assert_eq!(cursor.child_index(), 0);
         assert!(sequence.children.is_empty());
     }
+
+    #[test]
+    fn typing_container_alias_after_selection_does_not_use_stale_cursor() {
+        let mut tree = Tree::new();
+        {
+            let mut sequence = tree.get_mut_sequence(tree.root_id()).unwrap();
+            for ch in "ab".chars() {
+                sequence.add_atom(Atom::Char(ch));
+            }
+        }
+
+        let mut cursored_tree = crate::editor::CursoredTree::from_tree(tree);
+        cursored_tree.selection_move_right();
+        cursored_tree.selection_move_right();
+        cursored_tree.handle_event_with_char_opt(
+            crate::editor::event::Event::Insert(crate::editor::event::InsertItem::Char('/')),
+            CharInsertOptions::IMPLICIT_OPERATORS,
+        );
+
+        assert_eq!(cursored_tree.sequence_at_cursor().child_count(), 0);
+    }
 }
 
 type OperatorStrAlias = (&'static str, OperatorKind);
@@ -170,7 +191,10 @@ pub(super) fn handle_char(
     // Take the selected children out of the sequence
     let mut highlight_data = cursor
         .take_highlight_range(&sequence.as_ref())
-        .map(|range| (sequence.children.drain(range.clone()).collect(), range));
+        .map(|range| {
+            cursor.child_index = range.start;
+            (sequence.children.drain(range.clone()).collect(), range)
+        });
 
     if char_insertion_options.contains(CharInsertOptions::IMPLICIT_CONTAINERS) {
         if let Some(container_creator) = char_to_container(sequence, cursor, ch) {
