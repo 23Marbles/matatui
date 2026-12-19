@@ -10,12 +10,7 @@ matatree = { path = "../../crates/matatree", features = ["serde"] }
 ratatui = "0.30.2"
 clap = { version = "4.6", features = ["derive"] }
 env_logger = "0.11"
-anyhow = "1.0.105"
 ron = "0.12.3"
-debug = { path = "../debug", optional = true }
-parking_lot = { version = "0.13.0", optional = true }
-eframe = { version = "0.38", optional = true }
 
 [features]
 default = []
-gui = ["dep:debug", "dep:eframe", "dep:parking_lot"]
