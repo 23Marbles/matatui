@@ -98,7 +98,6 @@ impl CursoredTree {
             },
             event => {
                 let (tree, cursor) = (&mut self.tree, &mut self.cursor);
-                // ERROR: Expect currently reachable by backspace after sub/super script
                 let sequence = tree
                     .get_sequence_mut(cursor.sequence_id())
                     .expect("the cursor should always point to a valid sequence id");

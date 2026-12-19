@@ -22,7 +22,7 @@ pub fn handle_backspace(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
             .expect("Already checked current idx isn't 0");
 
         // Checks if it has moved into a different container
-        if prev_pos.sequence_id != sequence.id {
+        if prev_pos.sequence_id != cursor.sequence_id() {
             return;
         }
 
