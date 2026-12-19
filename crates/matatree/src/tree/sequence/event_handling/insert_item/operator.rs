@@ -28,22 +28,26 @@ pub fn insert_op(sequence: &mut SequenceMut<'_>, new_op: OperatorKind, cursor: &
         for (prev, new, res) in OPERATOR_COMBINATIONS {
             if prev == prev_op && new == &new_op {
                 *prev_op = *res;
+                return;
             }
         }
-    } else if let Some(ChildMut::Atom(Atom::Operator(next_op))) = sequence.get_child_mut(idx) {
+    }
+
+    if let Some(ChildMut::Atom(Atom::Operator(next_op))) = sequence.get_child_mut(idx) {
         for (new, next, res) in OPERATOR_COMBINATIONS {
             if next == next_op && new == &new_op {
                 *next_op = *res;
                 cursor.set_index(idx + 1);
+                return;
             }
         }
-    } else {
-        sequence
-            .children
-            .insert(idx, Child::Atom(Atom::Operator(new_op)));
-
-        cursor.set_index(idx + 1);
     }
+
+    sequence
+        .children
+        .insert(idx, Child::Atom(Atom::Operator(new_op)));
+
+    cursor.set_index(idx + 1);
 }
 
 #[cfg(test)]
