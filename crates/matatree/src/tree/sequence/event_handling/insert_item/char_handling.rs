@@ -109,6 +109,36 @@ mod tests {
 
         assert_eq!(cursored_tree.sequence_at_cursor().child_count(), 0);
     }
+
+    macro_rules! make_char_children {
+        () => {
+            &[] as &[Child]
+        };
+        ($($ch:literal)+) => {
+            &[ $(Child::Atom(Atom::Char($ch))),+ ]
+        };
+    }
+
+    macro_rules! make_cursor_char_context {
+        ([$($ch_before:literal)*], [$($ch_after:literal)*]) => {
+            CursorContext::Cursor {
+                before_cursor: make_char_children!($($ch_before)*),
+                after_cursor: make_char_children!($($ch_after)*),
+            }
+        };
+        ([$($ch_before:literal)*], highlight = [$($ch_highlight:literal)*], [$($ch_after:literal)*]) => {
+            CursorContext::Highlighted {
+                before_highlight: make_char_children!($($ch_before)*),
+                highlighted: make_char_children!($($ch_highlight)*),
+                after_highlight: make_char_children!($($ch_after)*),
+            }
+        };
+    }
+
+    #[test]
+    fn single_char_matches_with_prev_char_in_context() {
+        assert!(new_char_text_matches(&make_cursor_char_context!(['a'], []), "b", 'b').is_some())
+    }
 }
 
 type OperatorStrAlias = (&'static str, OperatorKind);

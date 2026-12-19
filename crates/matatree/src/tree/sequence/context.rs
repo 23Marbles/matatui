@@ -81,11 +81,9 @@ impl CursorContext<'_> {
             } => before_cursor,
         };
 
-        while let Some(Child::Atom(Atom::Char(ch_a))) = before_cursor.split_off_last() {
-            let Some(ch_b) = chars.next() else {
-                return false;
-            };
-
+        while let Some(Child::Atom(Atom::Char(ch_a))) = before_cursor.split_off_last()
+            && let Some(ch_b) = chars.next()
+        {
             if *ch_a != ch_b {
                 return false;
             }
@@ -109,11 +107,9 @@ impl CursorContext<'_> {
             } => after_cursor,
         };
 
-        while let Some(Child::Atom(Atom::Char(ch_a))) = after_cursor.split_off_first() {
-            let Some(ch_b) = chars.next() else {
-                return false;
-            };
-
+        while let Some(Child::Atom(Atom::Char(ch_a))) = after_cursor.split_off_first()
+            && let Some(ch_b) = chars.next()
+        {
             if *ch_a != ch_b {
                 return false;
             }
@@ -274,7 +270,21 @@ mod test {
     }
 
     #[test]
-    fn before_chars_matches_empty() {
+    fn before_cursor_matches_empty_text() {
+        assert!(make_cursor_char_context!([], []).before_cursor_matches_text(""));
+
+        assert!(make_cursor_char_context!([], highlight = [], []).before_cursor_matches_text(""));
+    }
+
+    #[test]
+    fn after_cursor_matches_empty_text() {
+        assert!(make_cursor_char_context!([], []).after_cursor_matches_text(""));
+
+        assert!(make_cursor_char_context!([], highlight = [], []).after_cursor_matches_text(""));
+    }
+
+    #[test]
+    fn before_cursor_matches_empty() {
         assert!(make_cursor_char_context!([], []).before_cursor_matches_chars(std::iter::empty()));
 
         assert!(
@@ -284,12 +294,42 @@ mod test {
     }
 
     #[test]
-    fn after_chars_matches_empty() {
-        assert!(make_cursor_char_context!([], []).after_cursor_matches_chars(std::iter::empty()));
+    fn after_cursor_matches_empty_with_char() {
+        assert!(
+            make_cursor_char_context!([], ['d']).after_cursor_matches_chars(std::iter::empty())
+        );
 
         assert!(
-            make_cursor_char_context!([], highlight = [], [])
+            make_cursor_char_context!([], highlight = [], ['d'])
                 .after_cursor_matches_chars(std::iter::empty())
+        );
+    }
+
+    #[test]
+    fn before_cursor_matches_empty_text_with_char() {
+        assert!(make_cursor_char_context!(['d'], []).before_cursor_matches_text(""));
+
+        assert!(
+            make_cursor_char_context!(['d'], highlight = [], []).before_cursor_matches_text("")
+        );
+    }
+
+    #[test]
+    fn after_cursor_matches_empty_text_with_char() {
+        assert!(make_cursor_char_context!([], ['d']).after_cursor_matches_text(""));
+
+        assert!(make_cursor_char_context!([], highlight = [], ['d']).after_cursor_matches_text(""));
+    }
+
+    #[test]
+    fn before_cursor_matches_empty_with_char() {
+        assert!(
+            make_cursor_char_context!(['d'], []).before_cursor_matches_chars(std::iter::empty())
+        );
+
+        assert!(
+            make_cursor_char_context!(['d'], highlight = [], [])
+                .before_cursor_matches_chars(std::iter::empty())
         );
     }
 }
