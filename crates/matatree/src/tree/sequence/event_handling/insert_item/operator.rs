@@ -45,3 +45,135 @@ pub fn insert_op(sequence: &mut SequenceMut<'_>, new_op: OperatorKind, cursor: &
         cursor.set_index(idx + 1);
     }
 }
+
+#[cfg(test)]
+mod test {
+    use crate::{
+        editor::cursor::{Cursor, CursorPos},
+        tree::{Child, Tree, sequence::event_handling::insert_item::operator::insert_op},
+    };
+
+    #[test]
+    fn non_combined_operators_can_be_inserted_after_operators() {
+        let mut tree = Tree::new();
+
+        let mut sequence = tree.root_mut();
+
+        sequence.insert_atom(
+            0,
+            crate::tree::Atom::Operator(crate::tree::OperatorKind::Add),
+        );
+
+        let mut cursor = Cursor::from_parts(
+            CursorPos {
+                sequence_id: sequence.id(),
+                child_index: 1,
+            },
+            None,
+        );
+
+        insert_op(&mut sequence, crate::tree::OperatorKind::Add, &mut cursor);
+
+        assert_eq!(
+            sequence.children,
+            vec![Child::Atom(crate::tree::Atom::Operator(crate::tree::OperatorKind::Add)); 2]
+        );
+
+        assert_eq!(cursor.child_index(), 2);
+    }
+
+    #[test]
+    fn non_combined_operators_can_be_inserted_before_operators() {
+        let mut tree = Tree::new();
+
+        let mut sequence = tree.root_mut();
+
+        sequence.insert_atom(
+            0,
+            crate::tree::Atom::Operator(crate::tree::OperatorKind::Add),
+        );
+
+        let mut cursor = Cursor::from_parts(
+            CursorPos {
+                sequence_id: sequence.id(),
+                child_index: 0,
+            },
+            None,
+        );
+
+        insert_op(&mut sequence, crate::tree::OperatorKind::Add, &mut cursor);
+
+        assert_eq!(
+            sequence.children,
+            vec![Child::Atom(crate::tree::Atom::Operator(crate::tree::OperatorKind::Add)); 2]
+        );
+
+        assert_eq!(cursor.child_index(), 1);
+    }
+
+    #[test]
+    fn operators_combine_before() {
+        let mut tree = Tree::new();
+
+        let mut sequence = tree.root_mut();
+
+        sequence.insert_atom(
+            0,
+            crate::tree::Atom::Operator(crate::tree::OperatorKind::Equal),
+        );
+
+        let mut cursor = Cursor::from_parts(
+            CursorPos {
+                sequence_id: sequence.id(),
+                child_index: 0,
+            },
+            None,
+        );
+
+        insert_op(
+            &mut sequence,
+            crate::tree::OperatorKind::GreaterThan,
+            &mut cursor,
+        );
+
+        assert_eq!(
+            sequence.children,
+            vec![Child::Atom(crate::tree::Atom::Operator(
+                crate::tree::OperatorKind::GreaterThanOrEqual
+            ))]
+        );
+
+        assert_eq!(cursor.child_index(), 1);
+    }
+
+    #[test]
+    fn operators_combine_after() {
+        let mut tree = Tree::new();
+
+        let mut sequence = tree.root_mut();
+
+        sequence.insert_atom(
+            0,
+            crate::tree::Atom::Operator(crate::tree::OperatorKind::GreaterThan),
+        );
+
+        let mut cursor = Cursor::from_parts(
+            CursorPos {
+                sequence_id: sequence.id(),
+                child_index: 1,
+            },
+            None,
+        );
+
+        insert_op(&mut sequence, crate::tree::OperatorKind::Equal, &mut cursor);
+
+        assert_eq!(
+            sequence.children,
+            vec![Child::Atom(crate::tree::Atom::Operator(
+                crate::tree::OperatorKind::GreaterThanOrEqual
+            ))]
+        );
+
+        assert_eq!(cursor.child_index(), 1);
+    }
+}
