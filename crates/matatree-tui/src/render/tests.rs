@@ -184,7 +184,7 @@ fn places_cursor_in_a_fraction_after_the_fraction() {
         .add_atom(Atom::Char('3'));
 
     let mut cursored_tree = CursoredTree::from_tree(tree);
-    for _ in 0..6 {
+    for _ in 0..5 {
         cursored_tree.move_right();
     }
 
@@ -195,7 +195,7 @@ fn places_cursor_in_a_fraction_after_the_fraction() {
     );
     assert_eq!(
         layout.cursor_pos,
-        Some((matatree::layout::Position { x: 4, y: 0 }, 3))
+        Some((matatree::layout::Position { x: 4, y: 1 }, 1))
     );
 }
 

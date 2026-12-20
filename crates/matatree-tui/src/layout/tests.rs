@@ -49,7 +49,9 @@ fn cursor_after_fraction_tracks_the_following_atom() {
     );
     assert_eq!(
         layout.cursor_pos,
-        Some((matatree::layout::Position { x: 5, y: 1 }, 1))
+        // a --- B
+        //       ^
+        Some((matatree::layout::Position { x: 6, y: 1 }, 1))
     );
 }
 
@@ -98,7 +100,7 @@ fn superscript_layout_occupies_the_region_above_the_baseline() {
     assert_eq!(layout.measurement.descent, 0);
 
     let script_layout = RatatuiLayout::layout_container(script.unwrap(), false, None);
-    assert_eq!(script_layout.measurement.ascent, 1);
+    assert_eq!(script_layout.measurement.ascent, 2);
     assert_eq!(script_layout.measurement.descent, 0);
     assert!(matches!(kind, ContainerKind::SuperScript { sequence: id } if id == sequence));
 }

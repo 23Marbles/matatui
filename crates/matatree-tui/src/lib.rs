@@ -247,6 +247,8 @@ impl ratatui::widgets::Widget for EditorWidget<'_> {
 mod tests {
     use matatree::tree::{Atom, Tree};
 
+    use crate::render::CURSOR_COLOUR;
+
     use super::*;
 
     #[test]
@@ -303,10 +305,7 @@ mod tests {
             Rect::new(4, 0, 3, 5),
             &mut buf,
         );
-        assert_eq!(
-            buf.cell((4, 0)).unwrap().bg,
-            ratatui::style::Color::LightBlue
-        );
+        assert_eq!(buf.cell((4, 0)).unwrap().bg, CURSOR_COLOUR);
 
         editor.move_left();
         assert_eq!(editor.x_offset, 4);
@@ -320,10 +319,7 @@ mod tests {
 
         for x in 4..7 {
             assert_eq!(buf.cell((x, 0)).unwrap().symbol(), " ");
-            assert_ne!(
-                buf.cell((x, 0)).unwrap().bg,
-                ratatui::style::Color::LightBlue
-            );
+            assert_ne!(buf.cell((x, 0)).unwrap().bg, CURSOR_COLOUR);
         }
 
         editor.move_left();
