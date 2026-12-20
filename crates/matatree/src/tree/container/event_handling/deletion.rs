@@ -9,33 +9,24 @@ pub(super) fn handle_delete(
     container: ContainerMut<'_>,
     cursor: &mut Cursor,
 ) -> Option<event::Event> {
-    if !match container.kind() {
-        ContainerKind::Fraction {
-            numerator,
-            denominator,
-        } => {
-            cursor.pos()
-                == container
-                    .tree()
-                    .get_sequence(*numerator)
-                    .unwrap()
-                    .rightmost_cursor()
-                || cursor.pos()
-                    == container
-                        .tree()
-                        .get_sequence(*denominator)
-                        .unwrap()
-                        .rightmost_cursor()
-        }
-        ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
-            cursor.pos()
-                == container
-                    .tree
-                    .get_sequence(*sequence)
-                    .unwrap()
-                    .rightmost_cursor()
-        }
-    } || cursor.highlight.is_some()
+    if cursor.pos()
+        != container
+            .tree()
+            .get_sequence(match container.kind() {
+                ContainerKind::Fraction {
+                    numerator: sequence,
+                    ..
+                }
+                | ContainerKind::SubScript { sequence }
+                | ContainerKind::SuperScript { sequence } => *sequence,
+                // I don't really think delete key makes sense here
+                ContainerKind::Sum { .. } | ContainerKind::Product { .. } => {
+                    return Some(event::Event::Delete);
+                }
+            })
+            .unwrap()
+            .rightmost_cursor()
+        || cursor.highlight.is_some()
     {
         return Some(event::Event::Delete);
     };
@@ -49,18 +40,23 @@ pub(super) fn handle_backspace(
     container: ContainerMut<'_>,
     cursor: &mut Cursor,
 ) -> Option<event::Event> {
-    if !match container.kind() {
+    if !(match container.kind() {
         ContainerKind::Fraction {
-            numerator,
-            denominator,
-        } => {
-            cursor.sequence_id() == *numerator && cursor.child_index() == 0
-                || cursor.sequence_id() == *denominator && cursor.child_index() == 0
+            denominator: sequence,
+            ..
         }
-        ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
-            cursor.sequence_id() == *sequence && cursor.child_index() == 0
+        | ContainerKind::SubScript { sequence }
+        | ContainerKind::SuperScript { sequence } => cursor.sequence_id() == *sequence,
+        ContainerKind::Sum {
+            upper_bound,
+            variable_definition,
         }
-    } || cursor.highlight.is_some()
+        | ContainerKind::Product {
+            upper_bound,
+            variable_definition,
+        } => cursor.sequence_id() == *upper_bound || cursor.sequence_id() == *variable_definition,
+    } && cursor.child_index() == 0)
+        || cursor.highlight.is_some()
     {
         return Some(event::Event::Backspace);
     };
@@ -73,9 +69,17 @@ pub(super) fn handle_backspace(
 pub fn flatten_container_upwards(container: ContainerMut<'_>, cursor: &CursorPos) -> CursorPos {
     let sequence_ids = match container.kind {
         ContainerKind::Fraction {
-            numerator,
-            denominator,
-        } => vec![numerator, denominator],
+            numerator: first_sequence,
+            denominator: second_sequence,
+        }
+        | ContainerKind::Sum {
+            upper_bound: first_sequence,
+            variable_definition: second_sequence,
+        }
+        | ContainerKind::Product {
+            upper_bound: first_sequence,
+            variable_definition: second_sequence,
+        } => vec![first_sequence, second_sequence],
         ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
             vec![sequence]
         }

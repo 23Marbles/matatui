@@ -48,6 +48,42 @@ macro_rules! container_kind {
                 }
             )*
         }
+
+        impl ContainerMut<'_> {
+            pub fn delete(self) -> OwnedContainer {
+                let kind = self.kind.clone();
+                let parent_id = self.parent_id();
+                let tree = self.tree;
+
+                let owned = OwnedContainer(match kind {
+                    $(ContainerKind::$variant_name {$(
+                        $sequence_var_name,
+                    )*} => {
+                        let kind = OwnedContainerKind::$variant_name {
+                            $($sequence_var_name: tree.get_sequence_mut($sequence_var_name).unwrap().clear(),)*
+                        };
+
+                        $(tree.sequences.remove($sequence_var_name);)*
+
+                        kind
+                    })*,
+                });
+
+                let id = self.id;
+                let mut parent = tree.get_sequence_mut(parent_id).unwrap();
+
+                for (i, ch) in parent.children.iter().enumerate() {
+                    if ch == &Child::Container(id) {
+                        parent.children.remove(i);
+                        break;
+                    }
+                }
+
+                tree.containers.remove(id);
+
+                owned
+            }
+        }
     };
 }
 
@@ -65,11 +101,11 @@ container_kind!(
     };
 
     // Big operators
-    sum([3]) -> Sum {
-        upper_bound, variable_definition, expression,
+    sum([2]) -> Sum {
+        upper_bound, variable_definition,
     };
-    product([3]) -> Product {
-        upper_bound, variable_definition, expression,
+    product([2]) -> Product {
+        upper_bound, variable_definition,
     };
 
     /*

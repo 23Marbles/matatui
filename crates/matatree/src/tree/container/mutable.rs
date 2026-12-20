@@ -27,58 +27,6 @@ impl ContainerMut<'_> {
 
         (sequence, idx)
     }
-
-    pub fn delete(self) -> OwnedContainer {
-        let kind = self.kind.clone();
-        let parent_id = self.parent_id();
-        let tree = self.tree;
-
-        let owned = OwnedContainer(match kind {
-            ContainerKind::Fraction {
-                numerator,
-                denominator,
-            } => {
-                let kind = OwnedContainerKind::Fraction {
-                    numerator: tree.get_sequence_mut(numerator).unwrap().clear(),
-                    denominator: tree.get_sequence_mut(denominator).unwrap().clear(),
-                };
-
-                tree.sequences.remove(numerator);
-                tree.sequences.remove(denominator);
-
-                kind
-            }
-            ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
-                let kind = match kind {
-                    ContainerKind::SubScript { .. } => OwnedContainerKind::SubScript {
-                        sequence: tree.get_sequence_mut(sequence).unwrap().clear(),
-                    },
-                    ContainerKind::SuperScript { .. } => OwnedContainerKind::SuperScript {
-                        sequence: tree.get_sequence_mut(sequence).unwrap().clear(),
-                    },
-                    _ => unreachable!("Only matches the two previous branches"),
-                };
-
-                tree.sequences.remove(sequence);
-
-                kind
-            }
-        });
-
-        let id = self.id;
-        let mut parent = tree.get_sequence_mut(parent_id).unwrap();
-
-        for (i, ch) in parent.children.iter().enumerate() {
-            if ch == &Child::Container(id) {
-                parent.children.remove(i);
-                break;
-            }
-        }
-
-        tree.containers.remove(id);
-
-        owned
-    }
 }
 
 impl<'a> ContainerMut<'a> {
