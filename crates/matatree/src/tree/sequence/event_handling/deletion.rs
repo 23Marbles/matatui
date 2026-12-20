@@ -7,10 +7,6 @@ use crate::{
 };
 
 pub fn handle_backspace(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
-    if cursor.child_index() == 0 {
-        return;
-    };
-
     let prev_pos = cursor.pos();
 
     if let Some(highlight_range) = cursor.take_highlight_range(&sequence.as_ref()) {
@@ -20,6 +16,10 @@ pub fn handle_backspace(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
 
         return;
     }
+
+    if cursor.child_index() == 0 {
+        return;
+    };
 
     if let Some(ChildMut::Atom(Atom::Operator(op))) = sequence.get_child_mut(cursor.child_index - 1)
     {
@@ -45,15 +45,13 @@ pub fn handle_backspace(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
 }
 
 pub fn handle_delete(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
-    if cursor.child_index() == sequence.children.len() {
-        return;
-    };
-
     if let Some(highlight_range) = cursor.take_highlight_range(&sequence.as_ref()) {
         cursor.child_index = highlight_range.start;
 
         sequence.destroy_range(highlight_range);
 
+        return;
+    } else if cursor.child_index() >= sequence.children.len() {
         return;
     } else if let Some(Child::Container(id)) = sequence.children.get(cursor.child_index()) {
         cursor.set_pos(
