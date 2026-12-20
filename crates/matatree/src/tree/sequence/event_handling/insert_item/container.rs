@@ -29,7 +29,7 @@ pub(super) struct ContainerBlueprint {
     default_cursor_pos: CursorCreationPos,
 }
 
-pub fn create_container(
+pub(super) fn create_container(
     sequence: &mut SequenceMut<'_>,
     container_creator: ContainerCreator,
     cursor: &mut Cursor,
@@ -280,11 +280,11 @@ impl ContainerCreator {
 type ContainerAlias = (&'static str, fn() -> ContainerCreator);
 
 static CONTAINER_ALIASES: &[ContainerAlias] = &[
-    ("frac", ContainerCreator::fraction),
+    ("\\frac", ContainerCreator::fraction),
     ("/", ContainerCreator::fraction),
-    ("super", ContainerCreator::super_script),
+    ("\\super", ContainerCreator::super_script),
     ("^", ContainerCreator::super_script),
-    ("sub", ContainerCreator::sub_script),
+    ("\\sub", ContainerCreator::sub_script),
     ("_", ContainerCreator::sub_script),
 ];
 

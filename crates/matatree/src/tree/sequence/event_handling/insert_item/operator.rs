@@ -5,7 +5,7 @@ use crate::{
 
 type OperatorCombinations = (OperatorKind, OperatorKind, OperatorKind);
 
-static OPERATOR_COMBINATIONS: &[OperatorCombinations] = &[
+pub static OPERATOR_COMBINATIONS: &[OperatorCombinations] = &[
     (
         OperatorKind::GreaterThan,
         OperatorKind::Equal,

@@ -13,9 +13,9 @@ use crate::{
     },
 };
 
-mod char_handling;
-mod container;
-mod operator;
+pub(super) mod char_handling;
+pub(super) mod container;
+pub(super) mod operator;
 
 pub fn handle(
     sequence: &mut SequenceMut<'_>,
