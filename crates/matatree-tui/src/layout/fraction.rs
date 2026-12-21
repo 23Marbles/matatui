@@ -1,34 +1,29 @@
 use std::cmp::max;
 
-use matatree::{editor::cursor::Cursor, tree::ContainerRef};
+use matatree::editor::cursor::Cursor;
 
-use matatree::{layout::MeasurementResult, tree::SequenceId};
+use matatree::layout::MeasurementResult;
 
 use super::*;
 
 pub fn layout_fraction(
-    container: ContainerRef<'_>,
     cursor: Option<&Cursor>,
     highlighted: bool,
-    numerator: SequenceId,
-    denominator: SequenceId,
+    numerator: SequenceRef<'_>,
+    denominator: SequenceRef<'_>,
 ) -> RatatuiMeasurementResult {
     let MeasurementResult {
         kind: numerator_kind,
         measurement: numerator_measurement,
         cursor_pos: cursor_pos1,
-    } = RatatuiLayout::layout_sequence(
-        container.tree().get_sequence(numerator).unwrap(),
-        highlighted,
-        cursor,
-    );
+    } = RatatuiLayout::layout_sequence(numerator, highlighted, cursor);
 
     let MeasurementResult {
         kind: denominator_kind,
         measurement: denominator_measurement,
         cursor_pos: cursor_pos2,
     } = RatatuiLayout::layout_sequence(
-        container.tree().get_sequence(denominator).unwrap(),
+        denominator,
         highlighted,
         if cursor_pos1.is_none() { cursor } else { None },
     );

@@ -255,7 +255,12 @@ impl LayoutEngine for RatatuiLayout {
             ContainerKind::Fraction {
                 numerator,
                 denominator,
-            } => fraction::layout_fraction(container, cursor, highlighted, numerator, denominator),
+            } => fraction::layout_fraction(
+                cursor,
+                highlighted,
+                container.tree().get_sequence(numerator).unwrap(),
+                container.tree().get_sequence(denominator).unwrap(),
+            ),
             ContainerKind::SubScript { sequence } => sub_script(
                 container.tree().get_sequence(sequence).unwrap(),
                 cursor,
