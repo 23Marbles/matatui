@@ -9,19 +9,27 @@ impl CursorControl for ContainerRef<'_> {
         let child_id = cursor.sequence_id();
 
         match self.kind() {
-            ContainerKind::Fraction {
-                numerator,
-                denominator,
+            ContainerKind::Sum {
+                upper_bound: left_sequence,
+                variable_definition: right_sequence,
+            }
+            | ContainerKind::Product {
+                upper_bound: left_sequence,
+                variable_definition: right_sequence,
+            }
+            | ContainerKind::Fraction {
+                numerator: left_sequence,
+                denominator: right_sequence,
             } => {
                 if let Some(ref mut highlight_path) = cursor.highlight {
-                    if numerator == &child_id || denominator == &child_id {
+                    if left_sequence == &child_id || right_sequence == &child_id {
                         highlight_path.ascend_raw(child_id, self.id());
                     } else {
                         return None;
                     }
-                } else if numerator != &child_id {
-                    if denominator == &child_id {
-                        let sequence = self.tree().get_sequence(*numerator).unwrap();
+                } else if left_sequence != &child_id {
+                    if right_sequence == &child_id {
+                        let sequence = self.tree().get_sequence(*left_sequence).unwrap();
 
                         return Some(cursor.with_pos(sequence.rightmost_cursor()));
                     } else {
@@ -43,22 +51,30 @@ impl CursorControl for ContainerRef<'_> {
         let child_id = cursor.sequence_id();
 
         match self.kind() {
-            ContainerKind::Fraction {
-                numerator,
-                denominator,
+            ContainerKind::Sum {
+                upper_bound: left_sequence,
+                variable_definition: right_sequence,
+            }
+            | ContainerKind::Product {
+                upper_bound: left_sequence,
+                variable_definition: right_sequence,
+            }
+            | ContainerKind::Fraction {
+                numerator: left_sequence,
+                denominator: right_sequence,
             } => {
                 if let Some(ref mut highlight_path) = cursor.highlight {
-                    if numerator == &child_id || denominator == &child_id {
+                    if left_sequence == &child_id || right_sequence == &child_id {
                         highlight_path.ascend_raw(child_id, self.id());
                     } else {
                         return None;
                     }
-                } else if denominator != &child_id {
-                    if numerator == &child_id {
-                        let sequence = self.tree().get_sequence(*denominator).unwrap();
+                } else if right_sequence != &child_id {
+                    if left_sequence == &child_id {
+                        let sequence = self.tree().get_sequence(*right_sequence).unwrap();
 
                         return Some(cursor.with_pos(sequence.leftmost_cursor()));
-                    } else if denominator != &child_id {
+                    } else if right_sequence != &child_id {
                         return None;
                     };
                 }
@@ -77,10 +93,18 @@ impl CursorControl for ContainerRef<'_> {
         let child_id = cursor.sequence_id();
 
         if match self.kind() {
-            ContainerKind::Fraction {
-                numerator,
-                denominator,
-            } => numerator == &child_id || denominator == &child_id,
+            ContainerKind::Sum {
+                upper_bound: left_sequence,
+                variable_definition: right_sequence,
+            }
+            | ContainerKind::Product {
+                upper_bound: left_sequence,
+                variable_definition: right_sequence,
+            }
+            | ContainerKind::Fraction {
+                numerator: left_sequence,
+                denominator: right_sequence,
+            } => left_sequence == &child_id || right_sequence == &child_id,
             ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
                 sequence == &child_id
             }
@@ -99,10 +123,18 @@ impl CursorControl for ContainerRef<'_> {
         let child_id = cursor.sequence_id();
 
         if match self.kind() {
-            ContainerKind::Fraction {
-                numerator,
-                denominator,
-            } => numerator == &child_id || denominator == &child_id,
+            ContainerKind::Sum {
+                upper_bound: left_sequence,
+                variable_definition: right_sequence,
+            }
+            | ContainerKind::Product {
+                upper_bound: left_sequence,
+                variable_definition: right_sequence,
+            }
+            | ContainerKind::Fraction {
+                numerator: left_sequence,
+                denominator: right_sequence,
+            } => left_sequence == &child_id || right_sequence == &child_id,
             ContainerKind::SubScript { sequence } | ContainerKind::SuperScript { sequence } => {
                 sequence == &child_id
             }
@@ -123,6 +155,14 @@ impl CursorControl for ContainerRef<'_> {
                 numerator: sequence,
                 ..
             }
+            | ContainerKind::Sum {
+                upper_bound: sequence,
+                ..
+            }
+            | ContainerKind::Product {
+                upper_bound: sequence,
+                ..
+            }
             | ContainerKind::SubScript { sequence }
             | ContainerKind::SuperScript { sequence } => *sequence,
         };
@@ -135,6 +175,14 @@ impl CursorControl for ContainerRef<'_> {
         let sequence = match self.kind() {
             ContainerKind::Fraction {
                 denominator: sequence,
+                ..
+            }
+            | ContainerKind::Sum {
+                variable_definition: sequence,
+                ..
+            }
+            | ContainerKind::Product {
+                variable_definition: sequence,
                 ..
             }
             | ContainerKind::SubScript { sequence }

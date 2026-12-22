@@ -3,7 +3,7 @@ use matatree::{
     render::RenderContext,
 };
 use ratatui::{
-    layout::{Offset, Rect},
+    layout::{Offset, Rect, Size},
     style::Color,
 };
 
@@ -13,6 +13,11 @@ use crate::{layout::RatatuiLayout, measurement_and_pos_to_rect};
 mod tests;
 
 pub struct RatatuiRender;
+
+type BigOperatorChars = [[char; 3]; 3];
+
+const SUM: BigOperatorChars = [['┏', '━', '━'], [' ', '━', '┫'], ['┗', '━', '━']];
+const PRODUCT: BigOperatorChars = [['┏', '━', '┓'], ['┃', ' ', '┃'], ['┃', ' ', '┃']];
 
 pub(crate) const TEXT_HIGHLIGHT_COLOUR: Color = Color::Black;
 pub(crate) const BACKGROUND_HIGHLIGHT_COLOUR: Color = Color::White;
@@ -117,33 +122,68 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
                 denominator,
             } => {
                 render_positioned_node(*numerator, area, buf, _ctx);
+                render_positioned_node(*denominator, area, buf, _ctx);
 
-                {
-                    let (position, measurement) = middle_separator;
-                    let rect = measurement_and_pos_to_rect(position, measurement)
-                        + Offset::new(area.x as i32, area.y as i32);
+                let (position, measurement) = middle_separator;
+                let rect = measurement_and_pos_to_rect(position, measurement)
+                    + Offset::from(area.as_position());
 
-                    let is_thin = rect.height == 1;
+                let is_thin = rect.height == 1;
 
-                    let colour = match (is_thin, highlighted) {
-                        (true, true) => (TEXT_HIGHLIGHT_COLOUR, BACKGROUND_HIGHLIGHT_COLOUR),
-                        (true, false) => (TEXT_COLOUR, BACKGROUND_COLOUR),
-                        (false, true) => (BACKGROUND_HIGHLIGHT_COLOUR, TEXT_HIGHLIGHT_COLOUR),
-                        (false, false) => (BACKGROUND_COLOUR, TEXT_COLOUR),
-                    };
+                let colour = match (is_thin, highlighted) {
+                    (true, true) => (TEXT_HIGHLIGHT_COLOUR, BACKGROUND_HIGHLIGHT_COLOUR),
+                    (true, false) => (TEXT_COLOUR, BACKGROUND_COLOUR),
+                    (false, true) => (BACKGROUND_HIGHLIGHT_COLOUR, TEXT_HIGHLIGHT_COLOUR),
+                    (false, false) => (BACKGROUND_COLOUR, TEXT_COLOUR),
+                };
 
-                    for position in rect.positions() {
+                for position in rect.positions() {
+                    if let Some(cell) = buf.cell_mut(position) {
+                        if is_thin {
+                            cell.set_char('─');
+                        }
+
+                        (cell.fg, cell.bg) = colour;
+                    }
+                }
+            }
+            NodeKindRef::BigOperator {
+                kind,
+                big_operator_pos,
+                upper_bound,
+                variable_definition,
+            } => {
+                render_positioned_node(*upper_bound, area, buf, _ctx);
+                render_positioned_node(*variable_definition, area, buf, _ctx);
+
+                let big_op_rect =
+                    measurement_and_pos_to_rect(big_operator_pos.0, big_operator_pos.1)
+                        + Offset::from(area.as_position());
+
+                assert_eq!(
+                    big_op_rect.as_size(),
+                    Size::new(3, 3),
+                    "This needs to be true for the sizing of the big operators (hardcoded at [[;3];3]) to work"
+                );
+
+                let kind_chars = match kind {
+                    matatree::layout::BigOperatorKind::Product => PRODUCT,
+                    matatree::layout::BigOperatorKind::Sum => SUM,
+                };
+
+                for (y, row) in big_op_rect.rows().enumerate() {
+                    for (x, position) in row.positions().enumerate() {
                         if let Some(cell) = buf.cell_mut(position) {
-                            if is_thin {
-                                cell.set_char('─');
-                            }
+                            cell.set_char(kind_chars[y][x]);
 
-                            (cell.fg, cell.bg) = colour;
+                            (cell.fg, cell.bg) = if highlighted {
+                                (TEXT_HIGHLIGHT_COLOUR, BACKGROUND_HIGHLIGHT_COLOUR)
+                            } else {
+                                (TEXT_COLOUR, BACKGROUND_COLOUR)
+                            };
                         }
                     }
                 }
-
-                render_positioned_node(*denominator, area, buf, _ctx);
             }
         }
 

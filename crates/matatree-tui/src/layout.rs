@@ -1,4 +1,5 @@
 mod atom;
+mod big_operator;
 mod fraction;
 mod scripts;
 
@@ -125,7 +126,10 @@ impl LayoutEngine for RatatuiLayout {
         let mut current_x_pos: i16 = 0;
 
         if let Some((_, MeasurementResult { kind, .. })) = results.first() {
-            if matches!(kind, NodeKindRef::Fraction { .. }) {
+            if matches!(
+                kind,
+                NodeKindRef::Fraction { .. } | NodeKindRef::BigOperator { .. }
+            ) {
                 if sequence.is_root() {
                     current_x_pos += 1;
                 } else if let Some((position, ..)) = &mut cursor_pos {
@@ -167,14 +171,9 @@ impl LayoutEngine for RatatuiLayout {
                         },
                         1,
                     ),
-                    NodeKindRef::SingleSequence { .. } => (
-                        Position {
-                            x: current_x_pos - 1,
-                            y: measurement.ascent - 1,
-                        },
-                        1,
-                    ),
-                    NodeKindRef::Fraction { .. } => (
+                    NodeKindRef::SingleSequence { .. }
+                    | NodeKindRef::Fraction { .. }
+                    | NodeKindRef::BigOperator { .. } => (
                         Position {
                             x: current_x_pos - 1,
                             y: measurement.ascent - 1,
@@ -216,22 +215,12 @@ impl LayoutEngine for RatatuiLayout {
         }
 
         if cursor_child == Some(positioned_children.len()) {
-            let (y, height) = match &positioned_children.last().map(|node| &node.kind) {
-                Some(NodeKindRef::Char { .. } | NodeKindRef::Operator { .. })
-                | Some(NodeKindRef::SingleSequence { .. }) => (measurement.ascent - 1, 1),
-                Some(NodeKindRef::Fraction { .. }) => (measurement.ascent - 1, 1),
-                Some(NodeKindRef::Sequence { .. }) => {
-                    unreachable!("Sequence cannot be a child of a sequence")
-                }
-                None => (measurement.ascent - 1, 1),
-            };
-
             cursor_pos = Some((
                 Position {
                     x: current_x_pos,
-                    y,
+                    y: measurement.ascent - 1,
                 },
-                height,
+                1,
             ));
         }
 
@@ -251,22 +240,43 @@ impl LayoutEngine for RatatuiLayout {
         highlighted: bool,
         cursor: Option<&Cursor>,
     ) -> RatatuiMeasurementResult {
+        let get_sequence = |id| container.tree().get_sequence(id).unwrap();
+
         match *container.kind() {
             ContainerKind::Fraction {
                 numerator,
                 denominator,
-            } => fraction::layout_fraction(container, cursor, highlighted, numerator, denominator),
-            ContainerKind::SubScript { sequence } => sub_script(
-                container.tree().get_sequence(sequence).unwrap(),
+            } => fraction::layout_fraction(
                 cursor,
                 highlighted,
-                0,
+                get_sequence(numerator),
+                get_sequence(denominator),
             ),
-            ContainerKind::SuperScript { sequence } => super_script(
-                container.tree().get_sequence(sequence).unwrap(),
-                cursor,
+            ContainerKind::SubScript { sequence } => {
+                sub_script(get_sequence(sequence), cursor, highlighted, 0)
+            }
+            ContainerKind::SuperScript { sequence } => {
+                super_script(get_sequence(sequence), cursor, highlighted, 0)
+            }
+            ContainerKind::Sum {
+                upper_bound,
+                variable_definition,
+            } => big_operator::layout_big_op(
                 highlighted,
-                0,
+                BigOperatorKind::Sum,
+                get_sequence(variable_definition),
+                get_sequence(upper_bound),
+                cursor,
+            ),
+            ContainerKind::Product {
+                upper_bound,
+                variable_definition,
+            } => big_operator::layout_big_op(
+                highlighted,
+                BigOperatorKind::Product,
+                get_sequence(variable_definition),
+                get_sequence(upper_bound),
+                cursor,
             ),
         }
     }

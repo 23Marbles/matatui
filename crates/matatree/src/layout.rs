@@ -36,6 +36,13 @@ pub trait LayoutEngine: Sized {
     ) -> MeasurementResult<Self>;
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum BigOperatorKind {
+    Product,
+    Sum,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(
@@ -64,6 +71,12 @@ pub enum NodeKindRef<L: LayoutEngine> {
         /// The size of the middle bar
         middle_separator: (Position<L::Unit>, Measurement<L::Unit>),
         denominator: Box<PositionedNodeRef<L>>,
+    },
+    BigOperator {
+        kind: BigOperatorKind,
+        big_operator_pos: (Position<L::Unit>, Measurement<L::Unit>),
+        upper_bound: Box<PositionedNodeRef<L>>,
+        variable_definition: Box<PositionedNodeRef<L>>,
     },
 }
 
