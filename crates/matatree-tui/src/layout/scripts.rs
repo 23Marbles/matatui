@@ -67,7 +67,7 @@ pub fn sub_script(
         measurement: Measurement {
             width: measurement.width,
             ascent: 0,
-            descent: measurement.height() + previous_descent,
+            descent: measurement.height() + previous_descent.saturating_sub(1),
         },
     }
 }
