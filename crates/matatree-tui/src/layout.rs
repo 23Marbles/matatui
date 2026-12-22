@@ -126,7 +126,10 @@ impl LayoutEngine for RatatuiLayout {
         let mut current_x_pos: i16 = 0;
 
         if let Some((_, MeasurementResult { kind, .. })) = results.first() {
-            if matches!(kind, NodeKindRef::Fraction { .. }) {
+            if matches!(
+                kind,
+                NodeKindRef::Fraction { .. } | NodeKindRef::BigOperator { .. }
+            ) {
                 if sequence.is_root() {
                     current_x_pos += 1;
                 } else if let Some((position, ..)) = &mut cursor_pos {

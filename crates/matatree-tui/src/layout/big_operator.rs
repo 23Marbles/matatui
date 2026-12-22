@@ -25,8 +25,8 @@ pub fn layout_big_op(
     let upper_bound_measurement = upper_bound_measurement_res.measurement;
     let variable_def_measurement = variable_def_measurement_res.measurement;
 
-    let upper_bound_pos = Position::new(3, 0);
-    let variable_def_pos = Position::new(3, upper_bound_measurement.height() + 1);
+    let upper_bound_pos = Position::new(4, 0);
+    let variable_def_pos = Position::new(4, upper_bound_measurement.height() + 1);
 
     let upper_bound_positioned_node_ref = PositionedNodeRef {
         position: upper_bound_pos,
@@ -54,7 +54,7 @@ pub fn layout_big_op(
     let kind = NodeKindRef::BigOperator {
         kind: big_operator_kind,
         big_operator_pos: (
-            Position::new(0, measurement.ascent - 1),
+            Position::new(0, measurement.ascent - 2),
             Measurement {
                 width: 3,
                 ascent: 2,
@@ -70,8 +70,8 @@ pub fn layout_big_op(
         variable_def_measurement_res.cursor_pos,
     ) {
         (None, None) => None,
-        (None, Some(cursor_pos)) => Some(cursor_pos),
-        (Some((pos, height)), None) => Some((pos.add_y(variable_def_pos.y), height)),
+        (Some((pos, height)), None) => Some((pos.add_x(4), height)),
+        (None, Some((pos, height))) => Some((pos.add_y(variable_def_pos.y).add_x(4), height)),
         (Some(_), Some(_)) => unreachable!("The cursor can only be in one sequence"),
     };
 

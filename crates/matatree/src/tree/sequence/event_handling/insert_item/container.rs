@@ -5,15 +5,19 @@ use slotmap::SlotMap;
 use crate::{
     editor::cursor::{Cursor, CursorPos},
     tree::{
-        Atom, Child, Container, ContainerKind, Sequence, SequenceId, SequenceMut,
+        Atom, Child, ChildRef, Container, ContainerKind, Sequence, SequenceId, SequenceMut,
         sequence::event_handling::insert_item::char_handling::new_char_text_matches_take,
     },
 };
 
-type ChildFinder = Box<dyn FnMut(&Child) -> bool>;
+type ChildFinder = Box<dyn FnMut(&ChildRef) -> bool>;
 
-fn until_operator_child_finder() -> ChildFinder {
-    Box::new(|child| matches!(child, Child::Atom(Atom::Operator(_))))
+fn until_fraction_break_child_finder() -> ChildFinder {
+    Box::new(|child| {
+        matches!(child, ChildRef::Atom(Atom::Operator(_)))
+            // matching products and sums
+            || matches!(child, ChildRef::Container(conatainer_ref) if matches!(conatainer_ref.kind(), ContainerKind::Product { .. } | ContainerKind::Sum { .. }))
+    })
 }
 
 pub(super) struct ContainerBlueprint {
@@ -126,8 +130,11 @@ impl ContainerCreator {
             idx
         } else {
             let removed_before = if let Some((seq_id, mut p)) = left_id {
-                let start_idx = sequence.children[..idx]
-                    .iter()
+                let start_idx = sequence
+                    .as_ref()
+                    .children()
+                    .into_iter()
+                    .take(idx)
                     .enumerate()
                     .rfind(|(_, child)| p(child))
                     .map_or(0, |(i, _)| i + 1);
@@ -160,8 +167,9 @@ impl ContainerCreator {
 
             if let Some((seq_id, mut p)) = right_id {
                 let end_idx = sequence
-                    .children
-                    .iter()
+                    .as_ref()
+                    .children()
+                    .into_iter()
                     .enumerate()
                     .skip(idx)
                     .find(|(_, child)| p(child))
@@ -248,7 +256,7 @@ impl ContainerCreator {
         ContainerCreator::new(ContainerKind::fraction, |kind, ids| ContainerBlueprint {
             kind,
             selection_id: Some(ids[0]),
-            left_id: Some((ids[0], until_operator_child_finder())),
+            left_id: Some((ids[0], until_fraction_break_child_finder())),
             right_id: None,
             default_cursor_pos: CursorCreationPos::Start(ids[1]),
         })
