@@ -15,6 +15,10 @@ impl<U: Num + ConstZero> Position<U> {
         x: U::ZERO,
         y: U::ZERO,
     };
+
+    pub const fn new(x: U, y: U) -> Self {
+        Self { x, y }
+    }
 }
 
 macro_rules! bin_op_position {
