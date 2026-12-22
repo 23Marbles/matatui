@@ -126,7 +126,7 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
 
                 let (position, measurement) = middle_separator;
                 let rect = measurement_and_pos_to_rect(position, measurement)
-                    + Offset::new(area.x as i32, area.y as i32);
+                    + Offset::from(area.as_position());
 
                 let is_thin = rect.height == 1;
 
@@ -149,16 +149,22 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
             }
             NodeKindRef::BigOperator {
                 kind,
+                big_operator_pos,
                 upper_bound,
                 variable_definition,
             } => {
                 render_positioned_node(*upper_bound, area, buf, _ctx);
                 render_positioned_node(*variable_definition, area, buf, _ctx);
 
-                let big_op_rect = Rect {
-                    y: area.y - (layout.measurement.ascent as u16 - 2),
-                    ..area.resize(Size::new(3, 3))
-                };
+                let big_op_rect =
+                    measurement_and_pos_to_rect(big_operator_pos.0, big_operator_pos.1)
+                        + Offset::from(area.as_position());
+
+                assert_eq!(
+                    big_op_rect.as_size(),
+                    Size::new(3, 3),
+                    "This needs to be true for the sizing of the big operators (hardcoded at [[;3];3]) to work"
+                );
 
                 let kind_chars = match kind {
                     matatree::layout::BigOperatorKind::Product => PRODUCT,

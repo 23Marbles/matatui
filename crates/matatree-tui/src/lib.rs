@@ -27,7 +27,7 @@ fn measurement_and_pos_to_rect(
     let matatree::layout::Position { x, y } = position;
 
     Rect {
-        x: x as u16,
+        x: (x + measurement.ascent - 1) as u16,
         y: y as u16,
         width: measurement.width as u16,
         height: measurement.height() as u16,

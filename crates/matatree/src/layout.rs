@@ -74,6 +74,7 @@ pub enum NodeKindRef<L: LayoutEngine> {
     },
     BigOperator {
         kind: BigOperatorKind,
+        big_operator_pos: (Position<L::Unit>, Measurement<L::Unit>),
         upper_bound: Box<PositionedNodeRef<L>>,
         variable_definition: Box<PositionedNodeRef<L>>,
     },
