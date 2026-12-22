@@ -16,7 +16,7 @@ pub struct RatatuiRender;
 
 type BigOperatorChars = [[char; 3]; 3];
 
-const SUM: BigOperatorChars = [['┏', '━', '━'], ['┃', ' ', ' '], ['┗', '━', '━']];
+const SUM: BigOperatorChars = [['┏', '━', '━'], [' ', '━', '┫'], ['┗', '━', '━']];
 const PRODUCT: BigOperatorChars = [['┏', '━', '┓'], ['┃', ' ', '┃'], ['┃', ' ', '┃']];
 
 const TEXT_HIGHLIGHT_COLOUR: Color = Color::Black;
