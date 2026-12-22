@@ -3,6 +3,25 @@ use crate::{
     tree::{Atom, Child, ChildMut, OperatorKind, SequenceMut},
 };
 
+type OperatorStrAlias = (&'static str, OperatorKind);
+
+pub(super) static OPERATOR_ALIASES: &[OperatorStrAlias] = &[
+    ("<", OperatorKind::LessThan),
+    ("lt", OperatorKind::LessThan),
+    ("le", OperatorKind::LessThanOrEqual),
+    ("=", OperatorKind::Equal),
+    ("equal", OperatorKind::Equal),
+    (">", OperatorKind::GreaterThan),
+    ("gt", OperatorKind::GreaterThan),
+    ("ge", OperatorKind::GreaterThanOrEqual),
+    ("+", OperatorKind::Add),
+    ("add", OperatorKind::Add),
+    ("-", OperatorKind::Sub),
+    ("sub", OperatorKind::Sub),
+    ("*", OperatorKind::Mul),
+    ("mul", OperatorKind::Mul),
+];
+
 type OperatorCombinations = (OperatorKind, OperatorKind, OperatorKind);
 
 pub static OPERATOR_COMBINATIONS: &[OperatorCombinations] = &[

@@ -1,10 +1,13 @@
 use crate::{
     editor::{cursor::Cursor, event::CharInsertOptions},
     tree::{
-        Atom, Child, ChildMut, OperatorKind, SequenceMut,
+        Atom, Child, ChildMut, SequenceMut,
         sequence::{
             context::CursorContext,
-            event_handling::insert_item::{container::char_to_container, operator::insert_op},
+            event_handling::insert_item::{
+                container::char_to_container,
+                operator::{OPERATOR_ALIASES, insert_op},
+            },
         },
     },
 };
@@ -140,25 +143,6 @@ mod tests {
         assert!(new_char_text_matches(&make_cursor_char_context!(['a'], []), "b", 'b').is_some())
     }
 }
-
-type OperatorStrAlias = (&'static str, OperatorKind);
-
-static OPERATOR_ALIASES: &[OperatorStrAlias] = &[
-    ("<", OperatorKind::LessThan),
-    ("lt", OperatorKind::LessThan),
-    ("le", OperatorKind::LessThanOrEqual),
-    ("=", OperatorKind::Equal),
-    ("equal", OperatorKind::Equal),
-    (">", OperatorKind::GreaterThan),
-    ("gt", OperatorKind::GreaterThan),
-    ("ge", OperatorKind::GreaterThanOrEqual),
-    ("+", OperatorKind::Add),
-    ("add", OperatorKind::Add),
-    ("-", OperatorKind::Sub),
-    ("sub", OperatorKind::Sub),
-    ("*", OperatorKind::Mul),
-    ("mul", OperatorKind::Mul),
-];
 
 macro_rules! char_modify_previous_func {
     (
