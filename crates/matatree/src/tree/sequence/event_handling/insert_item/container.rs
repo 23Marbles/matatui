@@ -275,6 +275,26 @@ impl ContainerCreator {
             default_cursor_pos: CursorCreationPos::Start(ids[0]),
         })
     }
+
+    pub fn product() -> ContainerCreator {
+        ContainerCreator::new(ContainerKind::product, |kind, _| ContainerBlueprint {
+            kind,
+            selection_id: None,
+            left_id: None,
+            right_id: None,
+            default_cursor_pos: CursorCreationPos::AfterInsert,
+        })
+    }
+
+    pub fn sum() -> ContainerCreator {
+        ContainerCreator::new(ContainerKind::sum, |kind, _| ContainerBlueprint {
+            kind,
+            selection_id: None,
+            left_id: None,
+            right_id: None,
+            default_cursor_pos: CursorCreationPos::AfterInsert,
+        })
+    }
 }
 
 type ContainerAlias = (&'static str, fn() -> ContainerCreator);
@@ -286,6 +306,9 @@ static CONTAINER_ALIASES: &[ContainerAlias] = &[
     ("^", ContainerCreator::super_script),
     ("sub", ContainerCreator::sub_script),
     ("_", ContainerCreator::sub_script),
+    ("sum", ContainerCreator::sum),
+    ("\\prod", ContainerCreator::product),
+    ("product", ContainerCreator::product),
 ];
 
 #[must_use = "the sequence is mutated with the expectation that the container will be added"]
