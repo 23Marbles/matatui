@@ -48,7 +48,6 @@ impl Display for OperatorKind {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Child {
     Atom(Atom),
-
     Container(ContainerId),
 }
 

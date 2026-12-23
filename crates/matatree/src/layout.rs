@@ -38,6 +38,29 @@ pub trait LayoutEngine: Sized {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum Delimiter {
+    Assumed(DelimiterKind),
+    Known(DelimiterKind),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum DelimiterKind {
+    // ()
+    OpeningBracket,
+    ClosingBracket,
+    // []
+    OpeningSquareBracket,
+    ClosingSquareBracket,
+    // {}
+    OpeningCurlyBracket,
+    ClosingCurlyBracket,
+    // ||
+    VerticalLine,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum BigOperatorKind {
     Product,
     Sum,
@@ -77,6 +100,11 @@ pub enum NodeKindRef<L: LayoutEngine> {
         big_operator_pos: (Position<L::Unit>, Measurement<L::Unit>),
         upper_bound: Box<PositionedNodeRef<L>>,
         variable_definition: Box<PositionedNodeRef<L>>,
+    },
+    Delimited {
+        opening_delimiter: (Delimiter, Position<L::Unit>, Measurement<L::Unit>),
+        closing_delimiter: (Delimiter, Position<L::Unit>, Measurement<L::Unit>),
+        contained_sequence: Box<PositionedNodeRef<L>>,
     },
 }
 

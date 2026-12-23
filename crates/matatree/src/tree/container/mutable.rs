@@ -60,6 +60,15 @@ impl<'a> ContainerMut<'a> {
     }
 }
 
+impl<'a> ContainerMut<'a> {
+    pub fn transmute(
+        &mut self,
+        func_to: impl FnOnce(std::vec::IntoIter<SequenceId>) -> ContainerKind,
+    ) {
+        self.kind = func_to(self.kind.seq_ids().into_iter());
+    }
+}
+
 impl DerefMut for ContainerMut<'_> {
     fn deref_mut(&mut self) -> &mut Self::Target {
         self.tree.containers.get_mut(self.id)

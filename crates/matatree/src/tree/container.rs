@@ -5,11 +5,21 @@ mod mutable;
 mod reference;
 
 macro_rules! container_kind {
-    ($($(#[doc = $doc:literal])?$func_name:ident([$count:literal]) -> $variant_name:ident {$($sequence_var_name:ident,)* };)*) => {
+    (
+        $(
+            $(#[doc = $doc:literal])?
+            $func_name:ident([$count:literal]) -> $variant_name:ident {
+                $(
+                    $sequence_var_name:ident,
+                )*
+            };
+        )*
+    ) => {
         #[derive(Clone, Debug, PartialEq, Eq, Hash)]
         #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
         pub enum ContainerKind {
             $(
+                $(#[doc = $doc])?
                 $variant_name {
                     $(
                         $sequence_var_name: SequenceId,
@@ -46,7 +56,32 @@ macro_rules! container_kind {
                         )*
                     }
                 }
+
+                paste::paste!(
+                    pub fn [<$func_name _from_iter>](mut seq_ids: impl std::iter::Iterator<Item = SequenceId>) -> Self {
+                        let ids = std::array::from_fn(|_|
+                            seq_ids.next()
+                            .expect(stringify!(Iterator len should match number of variables in $variant_name))
+                        );
+
+                        assert_eq!(seq_ids.next(), None);
+
+                        Self::$func_name(ids)
+                    }
+                );
             )*
+
+            pub fn seq_ids(&self) -> Vec<SequenceId> {
+                match self {
+                    $(ContainerKind::$variant_name {$(
+                        $sequence_var_name,
+                    )*} => {
+                        vec![
+                            $(*$sequence_var_name,)*
+                        ]
+                    })*,
+                }
+            }
         }
 
         impl ContainerMut<'_> {
@@ -108,23 +143,21 @@ container_kind!(
         upper_bound, variable_definition,
     };
 
+    // Brackets
+    #[doc = "A set of brackets with only the starting bracket defined"]
+    partial_brackets_start([1]) -> PartialBracketsStart {
+        sequence,
+    };
+    #[doc = "A set of brackets with only the ending bracket defined"]
+    partial_brackets_end([1]) -> PartialBracketsEnd {
+        sequence,
+    };
+    brackets([1]) -> Brackets {
+        sequence,
+    };
+
     /*
      * # Coming soon...
-     *
-     * // Brackets
-     * #[doc = "A set of brackets with only the starting bracket defined"]
-     * partial_brackets_start([1]) -> PartialBracketsStart {
-     *     expression,
-     * };
-     * #[doc = "A set of brackets with only the ending bracket defined"]
-     * partial_brackets_end([1]) -> PartialBracketsEnd {
-     *     expression,
-     * };
-     * brackets([1]) -> Brackets {
-     *     expression,
-     * };
-     *
-     * And...
      *  - Set notation
      *  - Piecewise brackets
      *  - Vectors and coordinates
