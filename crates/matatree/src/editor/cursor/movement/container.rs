@@ -39,9 +39,7 @@ impl CursorControl for ContainerRef<'_> {
             }
             ContainerKind::SubScript { sequence }
             | ContainerKind::SuperScript { sequence }
-            | ContainerKind::Brackets { sequence }
-            | ContainerKind::PartialBracketsStart { sequence }
-            | ContainerKind::PartialBracketsEnd { sequence } => {
+            | ContainerKind::Brackets { sequence, .. } => {
                 if sequence != &child_id {
                     return None;
                 }
@@ -85,9 +83,7 @@ impl CursorControl for ContainerRef<'_> {
             }
             ContainerKind::SubScript { sequence }
             | ContainerKind::SuperScript { sequence }
-            | ContainerKind::PartialBracketsStart { sequence }
-            | ContainerKind::PartialBracketsEnd { sequence }
-            | ContainerKind::Brackets { sequence } => {
+            | ContainerKind::Brackets { sequence, .. } => {
                 if child_id != *sequence {
                     return None;
                 }
@@ -115,9 +111,7 @@ impl CursorControl for ContainerRef<'_> {
             } => left_sequence == &child_id || right_sequence == &child_id,
             ContainerKind::SubScript { sequence }
             | ContainerKind::SuperScript { sequence }
-            | ContainerKind::PartialBracketsStart { sequence }
-            | ContainerKind::PartialBracketsEnd { sequence }
-            | ContainerKind::Brackets { sequence } => sequence == &child_id,
+            | ContainerKind::Brackets { sequence, .. } => sequence == &child_id,
         } {
             if let Some(ref mut highlight_path) = cursor.highlight {
                 highlight_path.ascend_raw(child_id, self.id());
@@ -147,9 +141,7 @@ impl CursorControl for ContainerRef<'_> {
             } => left_sequence == &child_id || right_sequence == &child_id,
             ContainerKind::SubScript { sequence }
             | ContainerKind::SuperScript { sequence }
-            | ContainerKind::PartialBracketsStart { sequence }
-            | ContainerKind::PartialBracketsEnd { sequence }
-            | ContainerKind::Brackets { sequence } => sequence == &child_id,
+            | ContainerKind::Brackets { sequence, .. } => sequence == &child_id,
         } {
             if let Some(ref mut highlight_path) = cursor.highlight {
                 highlight_path.ascend_raw(child_id, self.id());
@@ -177,9 +169,7 @@ impl CursorControl for ContainerRef<'_> {
             }
             | ContainerKind::SubScript { sequence }
             | ContainerKind::SuperScript { sequence }
-            | ContainerKind::PartialBracketsStart { sequence }
-            | ContainerKind::PartialBracketsEnd { sequence }
-            | ContainerKind::Brackets { sequence } => *sequence,
+            | ContainerKind::Brackets { sequence, .. } => *sequence,
         };
 
         let sequence = self.tree().get_sequence(sequence).unwrap();
@@ -202,9 +192,7 @@ impl CursorControl for ContainerRef<'_> {
             }
             | ContainerKind::SubScript { sequence }
             | ContainerKind::SuperScript { sequence }
-            | ContainerKind::PartialBracketsStart { sequence }
-            | ContainerKind::PartialBracketsEnd { sequence }
-            | ContainerKind::Brackets { sequence } => *sequence,
+            | ContainerKind::Brackets { sequence, .. } => *sequence,
         };
 
         let sequence = self.tree().get_sequence(sequence).unwrap();
