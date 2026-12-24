@@ -71,7 +71,7 @@ fn subscript_layout_occupies_the_region_below_the_baseline() {
     );
 
     let layout = RatatuiLayout::layout_sequence(tree.root(), false, None);
-    assert_eq!(layout.measurement.ascent, 1);
+    assert_eq!(layout.measurement.ascent, 0);
     assert_eq!(layout.measurement.descent, 1);
 
     let script_layout = RatatuiLayout::layout_container(script.unwrap(), false, None);

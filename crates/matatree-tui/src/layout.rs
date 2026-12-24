@@ -1,5 +1,6 @@
 mod atom;
 mod big_operator;
+mod delimiter;
 mod fraction;
 mod scripts;
 
@@ -173,7 +174,8 @@ impl LayoutEngine for RatatuiLayout {
                     ),
                     NodeKindRef::SingleSequence { .. }
                     | NodeKindRef::Fraction { .. }
-                    | NodeKindRef::BigOperator { .. } => (
+                    | NodeKindRef::BigOperator { .. }
+                    | NodeKindRef::Delimited { .. } => (
                         Position {
                             x: current_x_pos - 1,
                             y: measurement.ascent - 1,
@@ -278,6 +280,33 @@ impl LayoutEngine for RatatuiLayout {
                 get_sequence(upper_bound),
                 cursor,
             ),
+            ContainerKind::Brackets {
+                bracket_type,
+                sequence,
+            } => {
+                let (left_delim, right_delim) = match bracket_type {
+                    Brackets::PartialBracketsStart => (
+                        Delimiter::Known(DelimiterKind::OpeningBracket),
+                        Delimiter::Assumed(DelimiterKind::ClosingBracket),
+                    ),
+                    Brackets::PartialBracketsEnd => (
+                        Delimiter::Assumed(DelimiterKind::OpeningBracket),
+                        Delimiter::Known(DelimiterKind::ClosingBracket),
+                    ),
+                    Brackets::BracketsFull => (
+                        Delimiter::Known(DelimiterKind::OpeningBracket),
+                        Delimiter::Known(DelimiterKind::ClosingBracket),
+                    ),
+                };
+
+                delimiter::layout_delimiter(
+                    cursor,
+                    highlighted,
+                    left_delim,
+                    right_delim,
+                    get_sequence(sequence),
+                )
+            }
         }
     }
 }

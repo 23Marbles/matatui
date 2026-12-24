@@ -16,7 +16,7 @@ mod tests;
 pub struct RatatuiRender;
 
 #[rustfmt::skip]
-mod constants {
+pub(crate) mod constants {
     use ratatui::style::Color;
 
     // Vertical Line
@@ -360,7 +360,13 @@ fn render_delimiter(highlighted: bool, area: Rect, buf: &mut Buffer, delimiter: 
         ],
         DelimiterKind::OpeningCurlyBracket => {
             if area.height == 2 {
-                todo!()
+                [
+                    ' ',
+                    ' ',
+                    CURLY_BRACKET_UPPER_LEFT_LOWER_RIGHT,
+                    CURLY_BRACKET_UPPER_RIGHT_LOWER_LEFT,
+                    ' ',
+                ]
             } else {
                 [
                     MIDDLE_CURLY_LEFT,
@@ -373,7 +379,13 @@ fn render_delimiter(highlighted: bool, area: Rect, buf: &mut Buffer, delimiter: 
         }
         DelimiterKind::ClosingCurlyBracket => {
             if area.height == 2 {
-                todo!()
+                [
+                    ' ',
+                    ' ',
+                    CURLY_BRACKET_UPPER_RIGHT_LOWER_LEFT,
+                    CURLY_BRACKET_UPPER_LEFT_LOWER_RIGHT,
+                    ' ',
+                ]
             } else {
                 [
                     MIDDLE_CURLY_RIGHT,

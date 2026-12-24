@@ -233,7 +233,7 @@ impl ratatui::widgets::Widget for EditorWidget<'_> {
 mod tests {
     use matatree::tree::{Atom, Tree};
 
-    use crate::render::CURSOR_COLOUR;
+    use crate::render::constants::CURSOR_COLOUR;
 
     use super::*;
 
