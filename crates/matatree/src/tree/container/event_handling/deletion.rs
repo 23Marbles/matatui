@@ -19,17 +19,26 @@ pub(super) fn handle_delete(
                         numerator: sequence,
                         ..
                     }
-                    | ContainerKind::PartialBracketsEnd { sequence }
+                    | ContainerKind::Brackets {
+                        bracket_type: Brackets::PartialBracketsEnd,
+                        sequence,
+                    }
                     | ContainerKind::SubScript { sequence }
                     | ContainerKind::SuperScript { sequence } => *sequence,
                     // I don't really think delete key makes sense here
                     ContainerKind::Sum { .. } | ContainerKind::Product { .. } => {
                         return Some(event::Event::Delete);
                     }
-                    ContainerKind::PartialBracketsStart { .. } => {
+                    ContainerKind::Brackets {
+                        bracket_type: Brackets::PartialBracketsStart,
+                        ..
+                    } => {
                         return Some(event::Event::Delete);
                     }
-                    ContainerKind::Brackets { sequence } => {
+                    ContainerKind::Brackets {
+                        bracket_type: Brackets::BracketsFull,
+                        sequence,
+                    } => {
                         if cursor.pos()
                             != container
                                 .tree()
@@ -42,9 +51,12 @@ pub(super) fn handle_delete(
 
                         let mut container = container;
 
-                        container.transmute(|seq_ids| {
-                            ContainerKind::partial_brackets_start_from_iter(seq_ids)
-                        });
+                        let ContainerKind::Brackets { bracket_type, .. } = &mut container.kind
+                        else {
+                            unreachable!()
+                        };
+
+                        *bracket_type = Brackets::PartialBracketsStart;
 
                         return None;
                     }
@@ -71,7 +83,10 @@ pub(super) fn handle_backspace(
                 denominator: sequence,
                 ..
             }
-            | ContainerKind::PartialBracketsStart { sequence }
+            | ContainerKind::Brackets {
+                bracket_type: Brackets::PartialBracketsStart,
+                sequence,
+            }
             | ContainerKind::SubScript { sequence }
             | ContainerKind::SuperScript { sequence } => cursor.sequence_id() == *sequence,
             ContainerKind::Sum {
@@ -84,16 +99,25 @@ pub(super) fn handle_backspace(
             } => {
                 cursor.sequence_id() == *upper_bound || cursor.sequence_id() == *variable_definition
             }
-            ContainerKind::PartialBracketsEnd { .. } => return Some(event::Event::Delete),
-            ContainerKind::Brackets { sequence } => {
+            ContainerKind::Brackets {
+                bracket_type: Brackets::PartialBracketsEnd,
+                ..
+            } => return Some(event::Event::Delete),
+            ContainerKind::Brackets {
+                bracket_type: Brackets::BracketsFull,
+                sequence,
+            } => {
                 if cursor.sequence_id() != *sequence || cursor.child_index() != 0 {
                     return Some(event::Event::Backspace);
                 }
 
                 let mut container = container;
 
-                container
-                    .transmute(|seq_ids| ContainerKind::partial_brackets_end_from_iter(seq_ids));
+                let ContainerKind::Brackets { bracket_type, .. } = &mut container.kind else {
+                    unreachable!()
+                };
+
+                *bracket_type = Brackets::PartialBracketsEnd;
 
                 return None;
             }

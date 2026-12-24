@@ -8,9 +8,22 @@ macro_rules! container_kind {
     (
         $(
             $(#[doc = $doc:literal])?
-            $func_name:ident([$count:literal]) -> $variant_name:ident {
+            ::$func_name:ident([$count:literal]) -> $variant_name:ident {
                 $(
                     $sequence_var_name:ident,
+                )*
+            };
+        )*
+        $(
+            $(#[doc = $enum_doc:literal])?
+            enum $enum_func_name:ident([$enum_count:literal]) -> $enum_variant_name:ident {
+                $enum_var_name:ident: $enum_name:ident,
+                $(
+                    $sub_sequence_var:ident: SequenceId,
+                )*
+
+                $(
+                    ::$sub_func_name:ident() -> $sub_variant:ident;
                 )*
             };
         )*
@@ -26,20 +39,42 @@ macro_rules! container_kind {
                     )*
                 },
             )*
-        }
 
-        #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-        #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-        pub enum OwnedContainerKind {
             $(
-                $(#[doc = $doc])?
-                $variant_name {
+                $(#[doc = $enum_doc])?
+                $enum_variant_name {
+                    $enum_var_name: $enum_name,
                     $(
-                        $sequence_var_name: OwnedSequence,
+                        $sub_sequence_var: SequenceId,
                     )*
                 },
             )*
         }
+
+        paste::paste!(
+            #[derive(Clone, Debug, PartialEq, Eq, Hash)]
+            #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+            pub enum OwnedContainerKind {
+                $(
+                    $(#[doc = $doc])?
+                    $variant_name {
+                        $(
+                            $sequence_var_name: OwnedSequence,
+                        )*
+                    },
+                )*
+
+                $(
+                    $(#[doc = $enum_doc])?
+                    $enum_variant_name {
+                        $enum_var_name: $enum_name,
+                        $(
+                            $sub_sequence_var: OwnedSequence,
+                        )*
+                    },
+                )*
+            }
+        );
 
 
         impl ContainerKind {
@@ -71,6 +106,52 @@ macro_rules! container_kind {
                 );
             )*
 
+            $(
+                $(
+                    #[inline(always)]
+                    pub fn $sub_func_name(seq_ids: [SequenceId; $enum_count]) -> Self {
+                        Self::$enum_func_name(seq_ids, $enum_name::$sub_variant)
+                    }
+
+                    paste::paste!(
+                        #[inline(always)]
+                        pub fn [<$sub_func_name _from_iter>](seq_ids: impl std::iter::Iterator<Item = SequenceId>) -> Self {
+                            Self::[<$enum_func_name _from_iter>](seq_ids, $enum_name::$sub_variant)
+                        }
+                    );
+                )*
+
+                pub fn $enum_func_name(seq_ids: [SequenceId; $enum_count], $enum_var_name: $enum_name) -> Self {
+                    let mut ids = seq_ids.into_iter();
+
+                    Self::$enum_variant_name {
+                        $enum_var_name,
+                        $(
+                            $sub_sequence_var: ids.next()
+                                .expect(
+                                    stringify!(Supplied count should match number of variables in macro for $enum_func_name)
+                                ),
+                        )*
+                    }
+                }
+
+                paste::paste!(
+                    pub fn [<$enum_func_name _from_iter>](
+                        mut seq_ids: impl std::iter::Iterator<Item = SequenceId>,
+                        $enum_var_name: $enum_name
+                    ) -> Self {
+                        let ids = std::array::from_fn(|_|
+                            seq_ids.next()
+                            .expect(stringify!(Iterator len should match number of variables in $enum_name))
+                        );
+
+                        assert_eq!(seq_ids.next(), None);
+
+                        Self::$enum_func_name(ids, $enum_var_name)
+                    }
+                );
+            )*
+
             pub fn seq_ids(&self) -> Vec<SequenceId> {
                 match self {
                     $(ContainerKind::$variant_name {$(
@@ -80,6 +161,17 @@ macro_rules! container_kind {
                             $(*$sequence_var_name,)*
                         ]
                     })*,
+                    $(
+                        ContainerKind::$enum_name {
+                            $(
+                                $sub_sequence_var,
+                            )* ..
+                        } => {
+                            vec![
+                                $(*$sub_sequence_var,)*
+                            ]
+                        }
+                    )*
                 }
             }
         }
@@ -102,6 +194,21 @@ macro_rules! container_kind {
 
                         kind
                     })*,
+                    $(
+                        ContainerKind::$enum_variant_name {
+                            $(
+                                $sub_sequence_var,
+                            )* $enum_var_name
+                        } => {
+                            let kind = OwnedContainerKind::$enum_variant_name {
+                                $($sub_sequence_var: tree.get_sequence_mut($sub_sequence_var).unwrap().clear(),)*$enum_var_name
+                            };
+
+                            $(tree.sequences.remove($sub_sequence_var);)*
+
+                            kind
+                        }
+                    )*
                 });
 
                 let id = self.id;
@@ -122,38 +229,45 @@ macro_rules! container_kind {
     };
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub enum Brackets {
+    /// Only starting bracket defined
+    PartialBracketsStart,
+    /// Only ending bracket defined
+    PartialBracketsEnd,
+    BracketsFull,
+}
+
 container_kind!(
-    fraction([2]) -> Fraction {
+    ::fraction([2]) -> Fraction {
         numerator, denominator,
     };
 
     // Scripts
-    sub_script([1]) -> SubScript {
+    ::sub_script([1]) -> SubScript {
         sequence,
     };
-    super_script([1]) -> SuperScript {
+    ::super_script([1]) -> SuperScript {
         sequence,
     };
 
     // Big operators
-    sum([2]) -> Sum {
+    ::sum([2]) -> Sum {
         upper_bound, variable_definition,
     };
-    product([2]) -> Product {
+    ::product([2]) -> Product {
         upper_bound, variable_definition,
     };
 
-    // Brackets
-    #[doc = "A set of brackets with only the starting bracket defined"]
-    partial_brackets_start([1]) -> PartialBracketsStart {
-        sequence,
-    };
-    #[doc = "A set of brackets with only the ending bracket defined"]
-    partial_brackets_end([1]) -> PartialBracketsEnd {
-        sequence,
-    };
-    brackets([1]) -> Brackets {
-        sequence,
+    // Brackets subtype
+    enum brackets([1]) -> Brackets {
+        bracket_type: Brackets,
+        sequence: SequenceId,
+
+        ::partial_brackets_start() -> PartialBracketsStart;
+        ::partial_brackets_end() -> PartialBracketsEnd;
+        ::brackets_full() -> BracketsFull;
     };
 
     /*
