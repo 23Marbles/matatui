@@ -20,20 +20,6 @@ use ratatui::{
 
 use crate::{layout::RatatuiLayout, render::RatatuiRender};
 
-fn measurement_and_pos_to_rect(
-    position: matatree::layout::Position<i16>,
-    measurement: matatree::layout::Measurement<i16>,
-) -> Rect {
-    let matatree::layout::Position { x, y } = position;
-
-    Rect {
-        x: x as u16,
-        y: y as u16,
-        width: measurement.width as u16,
-        height: measurement.height() as u16,
-    }
-}
-
 fn visual_width(layout: &matatree::layout::MeasurementResult<RatatuiLayout>) -> u16 {
     let cursor_width = layout
         .cursor_pos

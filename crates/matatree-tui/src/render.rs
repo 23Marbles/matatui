@@ -1,31 +1,88 @@
 use matatree::{
-    layout::{MeasurementResult, NodeKindRef, PositionedNodeRef},
+    layout::{Delimiter, DelimiterKind, MeasurementResult, NodeKindRef, PositionedNodeRef},
     render::RenderContext,
 };
 use ratatui::{
+    buffer::Buffer,
     layout::{Offset, Rect, Size},
-    style::Color,
+    style::{Modifier, Style},
 };
 
-use crate::{layout::RatatuiLayout, measurement_and_pos_to_rect};
+use crate::{layout::RatatuiLayout, render::constants::*};
 
 #[cfg(test)]
 mod tests;
 
 pub struct RatatuiRender;
 
-type BigOperatorChars = [[char; 3]; 3];
+#[rustfmt::skip]
+mod constants {
+    use ratatui::style::Color;
 
-const SUM: BigOperatorChars = [['┏', '━', '━'], [' ', '━', '┫'], ['┗', '━', '━']];
-const PRODUCT: BigOperatorChars = [['┏', '━', '┓'], ['┃', ' ', '┃'], ['┃', ' ', '┃']];
+    // Vertical Line
+    pub(super) const VERTICAL_LINE_EXTENSION: char = '⎪';
 
-pub(crate) const TEXT_HIGHLIGHT_COLOUR: Color = Color::Black;
-pub(crate) const BACKGROUND_HIGHLIGHT_COLOUR: Color = Color::White;
+    // Parenthesis
+    pub(super) const PAREN_LEFT: char  = '(';
+    pub(super) const PAREN_RIGHT: char = ')';
 
-pub(crate) const TEXT_COLOUR: Color = Color::White;
-pub(crate) const BACKGROUND_COLOUR: Color = Color::Reset;
+    pub(super) const UPPER_PAREN_LEFT: char   = '⎛';
+    pub(super) const MIDDLE_PAREN_LEFT: char  = '⎜';
+    pub(super) const LOWER_PAREN_LEFT: char   = '⎝';
 
-pub(crate) const CURSOR_COLOUR: Color = Color::Blue;
+    pub(super) const UPPER_PAREN_RIGHT: char  = '⎞';
+    pub(super) const MIDDLE_PAREN_RIGHT: char = '⎟';
+    pub(super) const LOWER_PAREN_RIGHT: char  = '⎠';
+
+    // Square brackets
+    pub(super) const SQUARE_BRACKET_LEFT: char  = '[';
+    pub(super) const SQUARE_BRACKET_RIGHT: char = ']';
+
+    pub(super) const UPPER_SQUARE_BRACKET_LEFT: char   = '⎡';
+    pub(super) const MIDDLE_SQUARE_BRACKET_LEFT: char  = '⎢';
+    pub(super) const LOWER_SQUARE_BRACKET_LEFT: char   = '⎣';
+
+    pub(super) const UPPER_SQUARE_BRACKET_RIGHT: char  = '⎤';
+    pub(super) const MIDDLE_SQUARE_BRACKET_RIGHT: char = '⎥';
+    pub(super) const LOWER_SQUARE_BRACKET_RIGHT: char  = '⎦';
+
+    // Curly brackets
+    pub(super) const CURLY_LEFT: char  = '{';
+    pub(super) const CURLY_RIGHT: char = '}';
+
+    pub (super) const CURLY_BRACKET_UPPER_LEFT_LOWER_RIGHT: char = '⎰';
+    pub (super) const CURLY_BRACKET_UPPER_RIGHT_LOWER_LEFT: char = '⎱';
+
+    pub(super) const CURLY_EXTENSION: char    = '⎪';
+
+    pub(super) const UPPER_CURLY_LEFT: char   = '⎧';
+    pub(super) const MIDDLE_CURLY_LEFT: char  = '⎨';
+    pub(super) const LOWER_CURLY_LEFT: char   = '⎩';
+
+    pub(super) const UPPER_CURLY_RIGHT: char  = '⎫';
+    pub(super) const MIDDLE_CURLY_RIGHT: char = '⎬';
+    pub(super) const LOWER_CURLY_RIGHT: char  = '⎭';
+
+    type BigOperatorChars = [[char; 3]; 3];
+
+    pub(super) const SUM: BigOperatorChars = [
+        ['┏','━','━'],
+        ['━','┫',' '],
+        ['┗','━','━']
+    ];
+    pub(super) const PRODUCT: BigOperatorChars = [
+        ['┏','━','┓'],
+        ['┃',' ','┃'],
+        ['┃',' ','┃']
+    ];
+
+    pub(crate) const TEXT_HIGHLIGHT_COLOUR: Color = Color::Black;
+    pub(crate) const BACKGROUND_HIGHLIGHT_COLOUR: Color = Color::White;
+
+    pub(crate) const TEXT_COLOUR: Color = Color::White;
+
+    pub(crate) const CURSOR_COLOUR: Color = Color::Blue;
+}
 
 impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
     type Rect = ratatui::prelude::Rect;
@@ -90,10 +147,11 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
                 if let Some(cell) = buf.cell_mut(area.as_position()) {
                     cell.set_char(ch);
 
-                    (cell.fg, cell.bg) = if highlighted {
-                        (TEXT_HIGHLIGHT_COLOUR, BACKGROUND_HIGHLIGHT_COLOUR)
+                    if highlighted {
+                        cell.set_fg(TEXT_HIGHLIGHT_COLOUR)
+                            .set_bg(BACKGROUND_HIGHLIGHT_COLOUR)
                     } else {
-                        (TEXT_COLOUR, BACKGROUND_COLOUR)
+                        cell.set_fg(TEXT_COLOUR)
                     };
                 }
             }
@@ -101,10 +159,11 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
                 if let Some(cell) = buf.cell_mut(area.as_position()) {
                     cell.set_char(kind.to_char());
 
-                    (cell.fg, cell.bg) = if highlighted {
-                        (TEXT_HIGHLIGHT_COLOUR, BACKGROUND_HIGHLIGHT_COLOUR)
+                    if highlighted {
+                        cell.set_fg(TEXT_HIGHLIGHT_COLOUR)
+                            .set_bg(BACKGROUND_HIGHLIGHT_COLOUR)
                     } else {
-                        (TEXT_COLOUR, BACKGROUND_COLOUR)
+                        cell.set_fg(TEXT_COLOUR)
                     };
                 }
             }
@@ -130,11 +189,15 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
 
                 let is_thin = rect.height == 1;
 
-                let colour = match (is_thin, highlighted) {
-                    (true, true) => (TEXT_HIGHLIGHT_COLOUR, BACKGROUND_HIGHLIGHT_COLOUR),
-                    (true, false) => (TEXT_COLOUR, BACKGROUND_COLOUR),
-                    (false, true) => (BACKGROUND_HIGHLIGHT_COLOUR, TEXT_HIGHLIGHT_COLOUR),
-                    (false, false) => (BACKGROUND_COLOUR, TEXT_COLOUR),
+                let style = match (is_thin, highlighted) {
+                    (true, true) => Style::new()
+                        .fg(TEXT_HIGHLIGHT_COLOUR)
+                        .bg(BACKGROUND_HIGHLIGHT_COLOUR),
+                    (true, false) => Style::new().fg(TEXT_COLOUR),
+                    (false, true) => Style::new()
+                        .fg(BACKGROUND_HIGHLIGHT_COLOUR)
+                        .bg(TEXT_HIGHLIGHT_COLOUR),
+                    (false, false) => Style::new().bg(TEXT_COLOUR),
                 };
 
                 for position in rect.positions() {
@@ -143,7 +206,7 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
                             cell.set_char('─');
                         }
 
-                        (cell.fg, cell.bg) = colour;
+                        cell.set_style(style);
                     }
                 }
             }
@@ -176,14 +239,30 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
                         if let Some(cell) = buf.cell_mut(position) {
                             cell.set_char(kind_chars[y][x]);
 
-                            (cell.fg, cell.bg) = if highlighted {
-                                (TEXT_HIGHLIGHT_COLOUR, BACKGROUND_HIGHLIGHT_COLOUR)
+                            if highlighted {
+                                cell.set_fg(TEXT_HIGHLIGHT_COLOUR)
+                                    .set_bg(BACKGROUND_HIGHLIGHT_COLOUR)
                             } else {
-                                (TEXT_COLOUR, BACKGROUND_COLOUR)
+                                cell.set_fg(TEXT_COLOUR)
                             };
                         }
                     }
                 }
+            }
+            NodeKindRef::Delimited {
+                opening_delimiter: (opening_delimiter, opening_pos, opening_measurement),
+                closing_delimiter: (closing_delimiter, closing_pos, closing_measurement),
+                contained_sequence,
+            } => {
+                render_positioned_node(*contained_sequence, area, buf, _ctx);
+
+                let opening_area = measurement_and_pos_to_rect(opening_pos, opening_measurement)
+                    + Offset::from(area.as_position());
+                let closing_area = measurement_and_pos_to_rect(closing_pos, closing_measurement)
+                    + Offset::from(area.as_position());
+
+                render_delimiter(highlighted, opening_area, buf, opening_delimiter);
+                render_delimiter(highlighted, closing_area, buf, closing_delimiter);
             }
         }
 
@@ -198,8 +277,141 @@ impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
                     continue;
                 };
 
-                (cell.fg, cell.bg) = (BACKGROUND_COLOUR, CURSOR_COLOUR);
+                (cell.fg, cell.bg) = (cell.bg, CURSOR_COLOUR);
             }
+        }
+    }
+}
+
+fn measurement_and_pos_to_rect(
+    position: matatree::layout::Position<i16>,
+    measurement: matatree::layout::Measurement<i16>,
+) -> Rect {
+    let matatree::layout::Position { x, y } = position;
+
+    Rect {
+        x: x as u16,
+        y: y as u16,
+        width: measurement.width as u16,
+        height: measurement.height() as u16,
+    }
+}
+
+fn render_delimiter(highlighted: bool, area: Rect, buf: &mut Buffer, delimiter: Delimiter) {
+    if area.is_empty() {
+        return;
+    }
+
+    let (mut rows, x, mid_point) = (
+        area.top()..area.bottom(),
+        area.x + (area.width.div_ceil(2)),
+        (area.top() + area.bottom()) / 2,
+    );
+
+    let (is_dim, delimiter) = match delimiter {
+        matatree::layout::Delimiter::Assumed(delim) => (true, delim),
+        matatree::layout::Delimiter::Known(delim) => (false, delim),
+    };
+
+    let style = {
+        let mut style = Style::new();
+
+        if is_dim {
+            style = style.add_modifier(Modifier::DIM);
+        }
+
+        if highlighted {
+            style = style
+                .bg(BACKGROUND_HIGHLIGHT_COLOUR)
+                .fg(TEXT_HIGHLIGHT_COLOUR)
+        }
+
+        style
+    };
+
+    let [mid, extension, top, bottom, single] = match delimiter {
+        DelimiterKind::OpeningBracket => [
+            MIDDLE_PAREN_LEFT,
+            MIDDLE_PAREN_LEFT,
+            UPPER_PAREN_LEFT,
+            LOWER_PAREN_LEFT,
+            PAREN_LEFT,
+        ],
+        DelimiterKind::ClosingBracket => [
+            MIDDLE_PAREN_RIGHT,
+            MIDDLE_PAREN_RIGHT,
+            UPPER_PAREN_RIGHT,
+            LOWER_PAREN_RIGHT,
+            PAREN_RIGHT,
+        ],
+        DelimiterKind::OpeningSquareBracket => [
+            MIDDLE_SQUARE_BRACKET_LEFT,
+            MIDDLE_SQUARE_BRACKET_LEFT,
+            UPPER_SQUARE_BRACKET_LEFT,
+            LOWER_SQUARE_BRACKET_LEFT,
+            SQUARE_BRACKET_LEFT,
+        ],
+        DelimiterKind::ClosingSquareBracket => [
+            MIDDLE_SQUARE_BRACKET_RIGHT,
+            MIDDLE_SQUARE_BRACKET_RIGHT,
+            UPPER_SQUARE_BRACKET_RIGHT,
+            LOWER_SQUARE_BRACKET_RIGHT,
+            SQUARE_BRACKET_RIGHT,
+        ],
+        DelimiterKind::OpeningCurlyBracket => {
+            if area.height == 2 {
+                todo!()
+            } else {
+                [
+                    MIDDLE_CURLY_LEFT,
+                    CURLY_EXTENSION,
+                    UPPER_CURLY_LEFT,
+                    LOWER_CURLY_LEFT,
+                    CURLY_LEFT,
+                ]
+            }
+        }
+        DelimiterKind::ClosingCurlyBracket => {
+            if area.height == 2 {
+                todo!()
+            } else {
+                [
+                    MIDDLE_CURLY_RIGHT,
+                    CURLY_EXTENSION,
+                    UPPER_CURLY_RIGHT,
+                    LOWER_CURLY_RIGHT,
+                    CURLY_RIGHT,
+                ]
+            }
+        }
+        DelimiterKind::VerticalLine => [VERTICAL_LINE_EXTENSION; 5],
+    };
+
+    if let Some(top_y) = rows.next()
+        && let Some(bottom_y) = rows.next_back()
+    {
+        if let Some(cell) = buf.cell_mut((x, top_y)) {
+            cell.set_char(top);
+            cell.set_style(style);
+        }
+        if let Some(cell) = buf.cell_mut((x, bottom_y)) {
+            cell.set_char(bottom);
+            cell.set_style(style);
+        }
+    } else {
+        if let Some(cell) = buf.cell_mut((x, area.y)) {
+            cell.set_char(single);
+            cell.set_style(style);
+        }
+        return;
+    }
+
+    for y in rows {
+        let ch = if y == mid_point { mid } else { extension };
+
+        if let Some(cell) = buf.cell_mut((x, y)) {
+            cell.set_char(ch);
+            cell.set_style(style);
         }
     }
 }
