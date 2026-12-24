@@ -1,6 +1,6 @@
 use super::*;
 
-mod event_handling;
+pub(crate) mod event_handling;
 mod mutable;
 mod reference;
 

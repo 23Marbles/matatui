@@ -1,10 +1,12 @@
 use crate::{
     editor::cursor::{Cursor, CursorControl},
     tree::{
-        Atom, Child, ChildMut, SequenceMut,
+        Atom, Child, ChildMut, ChildRef, SequenceMut,
         sequence::event_handling::insert_item::operator::OPERATOR_COMBINATIONS,
     },
 };
+
+mod container;
 
 pub fn handle_backspace(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
     let prev_pos = cursor.pos();
@@ -31,6 +33,19 @@ pub fn handle_backspace(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
         }
     }
 
+    if let Some(ChildRef::Container(container)) = cursor
+        .child_index()
+        .checked_sub(1)
+        .and_then(|idx| sequence.get_child(idx))
+    {
+        let id = container.id();
+
+        cursor.set_pos(container::container_handle_backspace(
+            sequence.tree.get_container_mut(id).unwrap(),
+            &cursor.pos(),
+        ));
+    }
+
     *cursor = sequence
         .as_ref()
         .move_left(cursor.clone())
@@ -54,13 +69,10 @@ pub fn handle_delete(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
     } else if cursor.child_index() >= sequence.children.len() {
         return;
     } else if let Some(Child::Container(id)) = sequence.children.get(cursor.child_index()) {
-        cursor.set_pos(
-            sequence
-                .tree()
-                .get_container(*id)
-                .unwrap()
-                .leftmost_cursor(),
-        );
+        cursor.set_pos(container::container_handle_delete(
+            sequence.tree.get_container_mut(*id).unwrap(),
+            &cursor.pos(),
+        ));
 
         return;
     } else if let Some(ChildMut::Atom(Atom::Operator(op))) =

@@ -1,4 +1,4 @@
-mod deletion;
+pub(crate) mod deletion;
 
 use crate::editor::{cursor::Cursor, event};
 
