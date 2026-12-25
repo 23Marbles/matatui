@@ -5,7 +5,7 @@ use matatree::{
 use ratatui::{
     buffer::Buffer,
     layout::{Offset, Rect, Size},
-    style::{Modifier, Style},
+    style::Style,
 };
 
 use crate::{layout::RatatuiLayout, render::constants::*};
@@ -17,7 +17,7 @@ pub struct RatatuiRender;
 
 #[rustfmt::skip]
 pub(crate) mod constants {
-    use ratatui::style::Color;
+    use ratatui::style::{Color, Style};
 
     // Vertical Line
     pub(super) const VERTICAL_LINE_EXTENSION: char = '⎪';
@@ -82,6 +82,8 @@ pub(crate) mod constants {
     pub(crate) const TEXT_COLOUR: Color = Color::White;
 
     pub(crate) const CURSOR_COLOUR: Color = Color::Blue;
+
+    pub(super) const DIM_STYLE: Style = Style::new().dim().gray();
 }
 
 impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
@@ -304,7 +306,7 @@ fn render_delimiter(highlighted: bool, area: Rect, buf: &mut Buffer, delimiter: 
 
     let (mut rows, x, mid_point) = (
         area.top()..area.bottom(),
-        area.x + (area.width.div_ceil(2)),
+        area.x,
         (area.top() + area.bottom()) / 2,
     );
 
@@ -314,11 +316,7 @@ fn render_delimiter(highlighted: bool, area: Rect, buf: &mut Buffer, delimiter: 
     };
 
     let style = {
-        let mut style = Style::new();
-
-        if is_dim {
-            style = style.add_modifier(Modifier::DIM);
-        }
+        let mut style = if is_dim { DIM_STYLE } else { Style::new() };
 
         if highlighted {
             style = style

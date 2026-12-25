@@ -51,7 +51,7 @@ pub fn layout_delimiter(
             ),
             contained_sequence: Box::new(positioned_node),
         },
-        cursor_pos,
+        cursor_pos: cursor_pos.map(|(pos, h)| (pos.add_x(2), h)),
         measurement,
     }
 }
