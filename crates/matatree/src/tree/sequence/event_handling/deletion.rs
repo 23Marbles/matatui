@@ -44,6 +44,8 @@ pub fn handle_backspace(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
             sequence.tree.get_container_mut(id).unwrap(),
             &cursor.pos(),
         ));
+
+        return;
     }
 
     *cursor = sequence
