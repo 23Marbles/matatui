@@ -13,9 +13,24 @@ pub fn container_handle_delete(mut container: ContainerMut<'_>, _cursor: &Cursor
             bracket_type: Brackets::PartialBracketsStart,
             ..
         } => flatten_container_upwards(container, &leftmost_cursor),
-        ContainerKind::Brackets { bracket_type, .. } if *bracket_type == Brackets::BracketsFull => {
+        ContainerKind::Brackets {
+            bracket_type,
+            sequence: dst,
+        } if *bracket_type == Brackets::BracketsFull => {
             *bracket_type = Brackets::PartialBracketsEnd;
-            leftmost_cursor
+
+            let dst = *dst;
+
+            let (sequence, idx) = container.into_parent_mut_with_child_idx();
+
+            let src = sequence.id();
+
+            sequence.tree.move_children(src, ..idx, dst, 0);
+
+            CursorPos {
+                child_index: idx,
+                ..leftmost_cursor
+            }
         }
         _ => leftmost_cursor,
     }
@@ -32,8 +47,22 @@ pub fn container_handle_backspace(
             bracket_type: Brackets::PartialBracketsEnd,
             ..
         } => flatten_container_upwards(container, &rightmost_cursor),
-        ContainerKind::Brackets { bracket_type, .. } if *bracket_type == Brackets::BracketsFull => {
+        ContainerKind::Brackets {
+            bracket_type,
+            sequence: dst,
+        } if *bracket_type == Brackets::BracketsFull => {
             *bracket_type = Brackets::PartialBracketsStart;
+
+            let dst = *dst;
+
+            let (sequence, idx) = container.into_parent_mut_with_child_idx();
+
+            let src = sequence.id();
+
+            sequence
+                .tree
+                .move_children(src, idx + 1.., dst, rightmost_cursor.child_index);
+
             rightmost_cursor
         }
         _ => rightmost_cursor,

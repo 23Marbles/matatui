@@ -49,6 +49,8 @@ pub(super) fn handle_delete(
                             return Some(event::Event::Delete);
                         }
 
+                        let sequence_id = *sequence;
+
                         let mut container = container;
 
                         let ContainerKind::Brackets { bracket_type, .. } = &mut container.kind
@@ -58,9 +60,14 @@ pub(super) fn handle_delete(
 
                         *bracket_type = Brackets::PartialBracketsStart;
 
-                        if let Some(new_cursor) = container.as_ref().move_right(cursor.clone()) {
-                            *cursor = new_cursor
-                        }
+                        let idx = container.parent_idx();
+
+                        container.tree.move_children(
+                            container.parent_id(),
+                            idx + 1..,
+                            sequence_id,
+                            cursor.child_index,
+                        );
 
                         return None;
                     }
@@ -106,7 +113,7 @@ pub(super) fn handle_backspace(
             ContainerKind::Brackets {
                 bracket_type: Brackets::PartialBracketsEnd,
                 ..
-            } => return Some(event::Event::Delete),
+            } => return Some(event::Event::Backspace),
             ContainerKind::Brackets {
                 bracket_type: Brackets::BracketsFull,
                 sequence,
@@ -114,6 +121,8 @@ pub(super) fn handle_backspace(
                 if cursor.sequence_id() != *sequence || cursor.child_index() != 0 {
                     return Some(event::Event::Backspace);
                 }
+
+                let sequence_id = *sequence;
 
                 let mut container = container;
 
@@ -123,9 +132,16 @@ pub(super) fn handle_backspace(
 
                 *bracket_type = Brackets::PartialBracketsEnd;
 
-                if let Some(new_cursor) = container.as_ref().move_left(cursor.clone()) {
-                    *cursor = new_cursor
-                }
+                let idx = container.parent_idx();
+
+                container
+                    .tree
+                    .move_children(container.parent_id(), ..idx, sequence_id, 0);
+
+                cursor.set_pos(CursorPos {
+                    sequence_id,
+                    child_index: idx,
+                });
 
                 return None;
             }
