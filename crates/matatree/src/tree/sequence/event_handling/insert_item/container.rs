@@ -67,6 +67,17 @@ pub(super) struct ContainerCreator {
     func: Box<dyn FnOnce(Vec<SequenceId>) -> ContainerBlueprint>,
 }
 
+impl ContainerKind {
+    fn complete(&mut self) {
+        match self {
+            ContainerKind::Brackets { bracket_type, .. } => {
+                *bracket_type = crate::tree::Brackets::BracketsFull
+            }
+            _ => (),
+        }
+    }
+}
+
 impl ContainerCreator {
     pub fn new<const N: usize>(
         kind_func: impl FnOnce([SequenceId; N]) -> ContainerKind + 'static,
@@ -120,6 +131,13 @@ impl ContainerCreator {
         let insert_idx = if let Some(target_id) = selection_id
             && let Some(children) = selected_children.take()
         {
+            sequence
+                .tree
+                .get_container_mut(container_id)
+                .expect("Just inserted it")
+                .kind
+                .complete();
+
             let mut iter = children.iter();
             while let Some(Child::Container(id)) = iter.next() {
                 sequence.tree.get_container_mut(*id).unwrap().parent_id = target_id
@@ -173,7 +191,7 @@ impl ContainerCreator {
                     .enumerate()
                     .skip(idx)
                     .find(|(_, child)| p(child))
-                    .map_or(0, |(i, _)| i);
+                    .map_or(sequence.as_ref().child_count(), |(i, _)| i);
 
                 let mut moved_children = sequence.children.drain(idx..end_idx).collect::<Vec<_>>();
 
@@ -303,6 +321,30 @@ impl ContainerCreator {
             default_cursor_pos: CursorCreationPos::AfterInsert,
         })
     }
+
+    pub fn end_brackets() -> ContainerCreator {
+        ContainerCreator::new(ContainerKind::partial_brackets_end, |kind, ids| {
+            ContainerBlueprint {
+                kind,
+                selection_id: Some(ids[0]),
+                left_id: Some((ids[0], Box::new(|_| false))),
+                right_id: None,
+                default_cursor_pos: CursorCreationPos::AfterInsert,
+            }
+        })
+    }
+
+    pub fn start_brackets() -> ContainerCreator {
+        ContainerCreator::new(ContainerKind::partial_brackets_start, |kind, ids| {
+            ContainerBlueprint {
+                kind,
+                selection_id: Some(ids[0]),
+                left_id: None,
+                right_id: Some((ids[0], Box::new(|_| false))),
+                default_cursor_pos: CursorCreationPos::Start(ids[0]),
+            }
+        })
+    }
 }
 
 type ContainerAlias = (&'static str, fn() -> ContainerCreator);
@@ -317,6 +359,8 @@ static CONTAINER_ALIASES: &[ContainerAlias] = &[
     ("sum", ContainerCreator::sum),
     ("\\prod", ContainerCreator::product),
     ("product", ContainerCreator::product),
+    (")", ContainerCreator::end_brackets),
+    ("(", ContainerCreator::start_brackets),
 ];
 
 #[must_use = "the sequence is mutated with the expectation that the container will be added"]

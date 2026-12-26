@@ -58,6 +58,10 @@ pub(super) fn handle_delete(
 
                         *bracket_type = Brackets::PartialBracketsStart;
 
+                        if let Some(new_cursor) = container.as_ref().move_right(cursor.clone()) {
+                            *cursor = new_cursor
+                        }
+
                         return None;
                     }
                 })
@@ -118,6 +122,10 @@ pub(super) fn handle_backspace(
                 };
 
                 *bracket_type = Brackets::PartialBracketsEnd;
+
+                if let Some(new_cursor) = container.as_ref().move_left(cursor.clone()) {
+                    *cursor = new_cursor
+                }
 
                 return None;
             }

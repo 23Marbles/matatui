@@ -27,6 +27,10 @@ impl ContainerMut<'_> {
 
         (sequence, idx)
     }
+
+    pub fn parent_idx(&self) -> usize {
+        self.parent_with_child_idx().1
+    }
 }
 
 impl<'a> ContainerMut<'a> {

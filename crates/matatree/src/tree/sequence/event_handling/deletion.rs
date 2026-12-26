@@ -69,6 +69,10 @@ pub fn handle_delete(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
 
         return;
     } else if cursor.child_index() >= sequence.children.len() {
+        if let Some(new_cursor) = sequence.as_ref().move_right(cursor.clone()) {
+            *cursor = new_cursor
+        }
+
         return;
     } else if let Some(Child::Container(id)) = sequence.children.get(cursor.child_index()) {
         cursor.set_pos(container::container_handle_delete(

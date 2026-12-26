@@ -1,10 +1,10 @@
 use crate::{
     editor::{
-        cursor::Cursor,
+        cursor::{Cursor, CursorPos},
         event::{CharInsertOptions, InsertItem},
     },
     tree::{
-        SequenceMut,
+        Brackets, ChildMut, Container, ContainerKind, SequenceMut,
         sequence::event_handling::insert_item::{
             char_handling::handle_char,
             container::{ContainerCreator, create_container},
@@ -23,6 +23,46 @@ pub fn handle(
     char_insertion_options: CharInsertOptions,
     cursor: &mut Cursor,
 ) {
+    if let Some(ChildMut::Container(Container {
+        kind: ContainerKind::Brackets { bracket_type, .. },
+        ..
+    })) = cursor
+        .child_index()
+        .checked_sub(1)
+        .and_then(|idx| sequence.get_child_mut(idx))
+        && *bracket_type == Brackets::PartialBracketsStart
+    {
+        *bracket_type = Brackets::BracketsFull;
+
+        if item == InsertItem::Char(')') {
+            return;
+        }
+    }
+
+    if let Some(ChildMut::Container(Container {
+        kind:
+            ContainerKind::Brackets {
+                bracket_type,
+                sequence: sequence_id,
+            },
+        ..
+    })) = sequence.get_child_mut(cursor.child_index())
+        && *bracket_type == Brackets::PartialBracketsEnd
+    {
+        *bracket_type = Brackets::BracketsFull;
+
+        let sequence_id = *sequence_id;
+
+        if item == InsertItem::Char('(') {
+            cursor.set_pos(CursorPos {
+                sequence_id,
+                child_index: 0,
+            });
+
+            return;
+        }
+    }
+
     match item {
         InsertItem::Fraction => {
             create_container(sequence, ContainerCreator::fraction(), cursor);

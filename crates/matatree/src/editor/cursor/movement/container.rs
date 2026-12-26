@@ -200,7 +200,7 @@ impl CursorControl for ContainerRef<'_> {
     }
 }
 
-fn get_right_of_container(container: &ContainerRef<'_>) -> CursorPos {
+pub(crate) fn get_right_of_container(container: &ContainerRef<'_>) -> CursorPos {
     let parent = container.parent();
 
     let container_idx = parent
@@ -220,7 +220,7 @@ fn get_right_of_container(container: &ContainerRef<'_>) -> CursorPos {
     }
 }
 
-fn get_left_of_container(container: &ContainerRef<'_>) -> CursorPos {
+pub(crate) fn get_left_of_container(container: &ContainerRef<'_>) -> CursorPos {
     let parent = container.parent();
 
     let container_idx = parent

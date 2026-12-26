@@ -1,5 +1,5 @@
 mod highlight;
-mod movement;
+pub(crate) mod movement;
 
 use crate::{
     editor::{CursoredTree, cursor::highlight::HighlightPath},
