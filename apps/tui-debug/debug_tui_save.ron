@@ -14,6 +14,14 @@
                     parent: None,
                     children: [
                         Atom(Text("x")),
+                        Container((
+                            idx: 5,
+                            version: 1,
+                        )),
+                        Container((
+                            idx: 6,
+                            version: 1,
+                        )),
                         Atom(Operator(Mul)),
                         Atom(Text("x")),
                         Container((
@@ -141,6 +149,30 @@
                 )),
                 version: 1,
             ),
+            (
+                value: Some((
+                    parent: Some((
+                        idx: 5,
+                        version: 1,
+                    )),
+                    children: [
+                        Atom(Text("POW")),
+                    ],
+                )),
+                version: 1,
+            ),
+            (
+                value: Some((
+                    parent: Some((
+                        idx: 6,
+                        version: 1,
+                    )),
+                    children: [
+                        Atom(Text("SUBSCRIPT")),
+                    ],
+                )),
+                version: 1,
+            ),
         ],
         containers: [
             (
@@ -223,13 +255,43 @@
                 )),
                 version: 1,
             ),
+            (
+                value: Some((
+                    kind: SuperScript(
+                        sequence: (
+                            idx: 10,
+                            version: 1,
+                        ),
+                    ),
+                    parent_id: (
+                        idx: 1,
+                        version: 1,
+                    ),
+                )),
+                version: 1,
+            ),
+            (
+                value: Some((
+                    kind: SubScript(
+                        sequence: (
+                            idx: 11,
+                            version: 1,
+                        ),
+                    ),
+                    parent_id: (
+                        idx: 1,
+                        version: 1,
+                    ),
+                )),
+                version: 1,
+            ),
         ],
     ),
     cursor: (
         sequence_id: (
-            idx: 1,
+            idx: 11,
             version: 1,
         ),
-        child_index: None,
+        child_index: Some((0, Some(8))),
     ),
 )

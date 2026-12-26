@@ -1,1 +1,1 @@
-cargo run -p matatree-tui --example editor
+cargo run -p matatree-tui --example editor-tui

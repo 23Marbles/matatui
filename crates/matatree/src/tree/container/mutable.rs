@@ -2,13 +2,7 @@ use std::ops::{Deref, DerefMut};
 
 use super::*;
 
-impl<'a> ContainerMut<'a> {
-    pub fn get(tree: &'a mut Tree, id: ContainerId) -> Option<Self> {
-        tree.containers
-            .contains_key(id)
-            .then_some(ContainerMut { id, tree })
-    }
-
+impl ContainerMut<'_> {
     pub fn as_ref(&self) -> ContainerRef<'_> {
         self.tree.get_container(self.id).unwrap()
     }
@@ -21,37 +15,29 @@ impl<'a> ContainerMut<'a> {
         self.tree.get_sequence(self.parent_id())
     }
 
-    pub fn delete(self) -> OwnedContainer {
-        OwnedContainer(match self.kind {
-            ContainerKind::Fraction {
-                numerator,
-                denominator,
-            } => {
-                let parent_id = self.parent_id();
-                let tree = self.tree;
+    pub fn parent_with_child_idx(&self) -> (SequenceRef<'_>, usize) {
+        let id = self.id;
+        let sequence = self
+            .tree
+            .get_sequence(self.parent_id())
+            .expect("parent should exist");
+        let idx = sequence.children().into_iter().position(
+            |child| matches!(child, ChildRef::Container(container_ref) if container_ref.id() == id),
+        ).expect("the container should be a child of the parent");
 
-                let kind = OwnedContainerKind::Fraction {
-                    numerator: tree.get_mut_sequence(numerator).unwrap().clear(),
-                    denominator: tree.get_mut_sequence(denominator).unwrap().clear(),
-                };
+        (sequence, idx)
+    }
 
-                tree.sequences.remove(numerator);
-                tree.sequences.remove(denominator);
+    pub fn parent_idx(&self) -> usize {
+        self.parent_with_child_idx().1
+    }
+}
 
-                let id = self.id;
-                let mut parent = tree.get_mut_sequence(parent_id).unwrap();
-
-                for (i, ch) in parent.children.iter().enumerate() {
-                    if ch == &Child::Container(id) {
-                        parent.children.remove(i);
-                        break;
-                    }
-                }
-
-                tree.containers.remove(id);
-                kind
-            }
-        })
+impl<'a> ContainerMut<'a> {
+    pub fn get(tree: &'a mut Tree, id: ContainerId) -> Option<Self> {
+        tree.containers
+            .contains_key(id)
+            .then_some(ContainerMut { id, tree })
     }
 
     pub fn into_tree_mut(self) -> &'a mut Tree {
@@ -59,7 +45,22 @@ impl<'a> ContainerMut<'a> {
     }
 
     pub fn into_parent_mut(self) -> SequenceMut<'a> {
-        self.tree.get_mut_sequence(self.parent_id()).unwrap()
+        self.tree.get_sequence_mut(self.parent_id()).unwrap()
+    }
+
+    pub fn into_parent_mut_with_child_idx(self) -> (SequenceMut<'a>, usize) {
+        let id = self.id;
+        let sequence = self
+            .tree
+            .get_sequence_mut(self.parent_id())
+            .expect("parent should exist");
+        let idx = sequence
+            .children
+            .iter()
+            .position(|child| matches!(child, Child::Container(cont_id) if cont_id == &id))
+            .expect("the container should be a child of the parent");
+
+        (sequence, idx)
     }
 }
 
