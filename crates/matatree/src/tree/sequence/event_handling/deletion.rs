@@ -20,6 +20,10 @@ pub fn handle_backspace(sequence: &mut SequenceMut<'_>, cursor: &mut Cursor) {
     }
 
     if cursor.child_index() == 0 {
+        if let Some(new_cursor) = sequence.as_ref().move_left(cursor.clone()) {
+            *cursor = new_cursor
+        }
+
         return;
     };
 
