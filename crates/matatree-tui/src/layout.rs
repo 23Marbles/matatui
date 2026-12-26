@@ -56,6 +56,8 @@ impl LayoutEngine for RatatuiLayout {
 
         let mut results = Vec::new();
 
+        let mut last_measurement = None;
+
         for (index, child) in sequence.children().into_iter().enumerate() {
             let child_highlighted = highlighted_range
                 .as_ref()
@@ -63,42 +65,48 @@ impl LayoutEngine for RatatuiLayout {
             let child_highlighted = highlighted || child_highlighted;
 
             match child {
-                ChildRef::Atom(atom) => results.push((child_highlighted, layout_atom(atom))),
+                ChildRef::Atom(atom) => {
+                    let layout = layout_atom(atom);
+                    last_measurement = Some(layout.measurement);
+                    results.push((child_highlighted, layout));
+                }
                 ChildRef::Container(container_ref) => {
                     let res = match container_ref.kind() {
                         ContainerKind::SubScript { sequence }
-                            if let Some((_, prev)) = results.last() =>
+                            if let Some(prev_measurement) = last_measurement =>
                         {
-                            let previous_descent = prev.measurement.descent;
-                            let previous_ascent = prev.measurement.ascent;
+                            let previous_descent = prev_measurement.descent;
 
                             sub_script(
                                 container_ref.tree().get_sequence(*sequence).unwrap(),
                                 cursor,
                                 child_highlighted,
                                 previous_descent,
-                                previous_ascent,
                             )
                         }
                         ContainerKind::SuperScript { sequence }
-                            if let Some((_, prev)) = results.last() =>
+                            if let Some(prev_measurement) = last_measurement =>
                         {
-                            let previous_ascent = prev.measurement.ascent;
-                            let previous_descent = prev.measurement.descent;
+                            let previous_ascent = prev_measurement.ascent;
 
                             super_script(
                                 container_ref.tree().get_sequence(*sequence).unwrap(),
                                 cursor,
                                 child_highlighted,
                                 previous_ascent,
-                                previous_descent,
                             )
                         }
-                        _ => Self::layout_container(
-                            container_ref,
-                            child_highlighted,
-                            check_cursor.then_some(cursor).flatten(),
-                        ),
+                        _ => {
+                            let layout = Self::layout_container(
+                                container_ref,
+                                child_highlighted,
+                                check_cursor.then_some(cursor).flatten(),
+                            );
+
+                            last_measurement = Some(layout.measurement);
+
+                            layout
+                        }
                     };
 
                     check_cursor ^= res.cursor_pos.is_some();
@@ -259,10 +267,10 @@ impl LayoutEngine for RatatuiLayout {
                 get_sequence(denominator),
             ),
             ContainerKind::SubScript { sequence } => {
-                sub_script(get_sequence(sequence), cursor, highlighted, 0, 0)
+                sub_script(get_sequence(sequence), cursor, highlighted, 0)
             }
             ContainerKind::SuperScript { sequence } => {
-                super_script(get_sequence(sequence), cursor, highlighted, 0, 0)
+                super_script(get_sequence(sequence), cursor, highlighted, 0)
             }
             ContainerKind::Sum {
                 upper_bound,

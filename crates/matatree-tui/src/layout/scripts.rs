@@ -15,7 +15,6 @@ pub fn super_script(
     cursor: Option<&Cursor>,
     highlighted: bool,
     previous_ascent: i16,
-    previous_descent: i16,
 ) -> RatatuiMeasurementResult {
     let MeasurementResult {
         kind,
@@ -37,7 +36,7 @@ pub fn super_script(
         measurement: Measurement {
             width: measurement.width,
             ascent: measurement.height() + max(1, previous_ascent),
-            descent: previous_descent,
+            descent: 0,
         },
     }
 }
@@ -47,7 +46,6 @@ pub fn sub_script(
     cursor: Option<&Cursor>,
     highlighted: bool,
     previous_descent: i16,
-    previous_ascent: i16,
 ) -> RatatuiMeasurementResult {
     let MeasurementResult {
         kind,

@@ -95,7 +95,6 @@ fn subscript_sequence_and_cursor_use_the_previous_descent() {
         Some(cursored_tree.cursor_ref()),
         false,
         1,
-        0,
     );
 
     let NodeKindRef::SingleSequence { child_sequence } = layout.kind else {
