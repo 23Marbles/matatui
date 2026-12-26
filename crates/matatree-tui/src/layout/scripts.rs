@@ -15,6 +15,7 @@ pub fn super_script(
     cursor: Option<&Cursor>,
     highlighted: bool,
     previous_ascent: i16,
+    previous_descent: i16,
 ) -> RatatuiMeasurementResult {
     let MeasurementResult {
         kind,
@@ -36,7 +37,7 @@ pub fn super_script(
         measurement: Measurement {
             width: measurement.width,
             ascent: measurement.height() + max(1, previous_ascent),
-            descent: 0,
+            descent: previous_descent,
         },
     }
 }
@@ -46,6 +47,7 @@ pub fn sub_script(
     cursor: Option<&Cursor>,
     highlighted: bool,
     previous_descent: i16,
+    previous_ascent: i16,
 ) -> RatatuiMeasurementResult {
     let MeasurementResult {
         kind,
@@ -56,7 +58,7 @@ pub fn sub_script(
     MeasurementResult {
         kind: NodeKindRef::SingleSequence {
             child_sequence: Box::new(PositionedNodeRef {
-                position: Position::ZERO,
+                position: Position::ZERO.add_y(previous_descent),
                 kind,
                 measurement,
                 highlighted,
@@ -67,7 +69,7 @@ pub fn sub_script(
         measurement: Measurement {
             width: measurement.width,
             ascent: 0,
-            descent: measurement.height() + previous_descent.saturating_sub(1),
+            descent: measurement.height() + previous_descent,
         },
     }
 }

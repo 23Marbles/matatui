@@ -70,24 +70,28 @@ impl LayoutEngine for RatatuiLayout {
                             if let Some((_, prev)) = results.last() =>
                         {
                             let previous_descent = prev.measurement.descent;
+                            let previous_ascent = prev.measurement.ascent;
 
                             sub_script(
                                 container_ref.tree().get_sequence(*sequence).unwrap(),
                                 cursor,
                                 child_highlighted,
                                 previous_descent,
+                                previous_ascent,
                             )
                         }
                         ContainerKind::SuperScript { sequence }
                             if let Some((_, prev)) = results.last() =>
                         {
                             let previous_ascent = prev.measurement.ascent;
+                            let previous_descent = prev.measurement.descent;
 
                             super_script(
                                 container_ref.tree().get_sequence(*sequence).unwrap(),
                                 cursor,
                                 child_highlighted,
                                 previous_ascent,
+                                previous_descent,
                             )
                         }
                         _ => Self::layout_container(
@@ -255,10 +259,10 @@ impl LayoutEngine for RatatuiLayout {
                 get_sequence(denominator),
             ),
             ContainerKind::SubScript { sequence } => {
-                sub_script(get_sequence(sequence), cursor, highlighted, 0)
+                sub_script(get_sequence(sequence), cursor, highlighted, 0, 0)
             }
             ContainerKind::SuperScript { sequence } => {
-                super_script(get_sequence(sequence), cursor, highlighted, 0)
+                super_script(get_sequence(sequence), cursor, highlighted, 0, 0)
             }
             ContainerKind::Sum {
                 upper_bound,

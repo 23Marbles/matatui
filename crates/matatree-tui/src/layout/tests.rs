@@ -71,13 +71,41 @@ fn subscript_layout_occupies_the_region_below_the_baseline() {
     );
 
     let layout = RatatuiLayout::layout_sequence(tree.root(), false, None);
-    assert_eq!(layout.measurement.ascent, 0);
+    assert_eq!(layout.measurement.ascent, 1);
     assert_eq!(layout.measurement.descent, 1);
 
     let script_layout = RatatuiLayout::layout_container(script.unwrap(), false, None);
     assert_eq!(script_layout.measurement.ascent, 0);
     assert_eq!(script_layout.measurement.descent, 1);
     assert!(matches!(kind, ContainerKind::SubScript { sequence: id } if id == sequence));
+}
+
+#[test]
+fn subscript_sequence_and_cursor_use_the_previous_descent() {
+    let mut tree = Tree::new();
+    tree.get_sequence_mut(tree.root_id())
+        .unwrap()
+        .add_atom(Atom::Char('x'));
+
+    let mut cursored_tree = CursoredTree::from_tree(tree);
+    cursored_tree.move_right();
+
+    let layout = sub_script(
+        cursored_tree.tree().root(),
+        Some(cursored_tree.cursor_ref()),
+        false,
+        1,
+        0,
+    );
+
+    let NodeKindRef::SingleSequence { child_sequence } = layout.kind else {
+        panic!("Expected subscript sequence");
+    };
+    assert_eq!(child_sequence.position.y, 1);
+    assert_eq!(
+        layout.cursor_pos,
+        Some((matatree::layout::Position { x: 1, y: 1 }, 1))
+    );
 }
 
 #[test]
