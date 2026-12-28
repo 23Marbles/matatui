@@ -4,11 +4,13 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-num-rational = "0.4.2"
-matatree-data = { path = "../matatree-data" }
-thiserror = "2.0.21"
-serde = { version = "1.0.229", optional = true }
-slotmap = "1.1.1"
+num-traits = "0.2.19"
+num-rational = "0.4"
+num-bigint = "0.4"
+thiserror = "2.0"
+serde = { version = "1.0", optional = true }
 
 [features]
-serde = ["dep:serde", "slotmap/serde"]
+default = []
+serde = ["dep:serde"]
+approx-complex = []

@@ -1,31 +1,31 @@
-use matatree_data::numeric::Number;
+use std::collections::HashMap;
 
-use crate::node::node_view::NodeView;
+use crate::{
+    mapping::MappingError, node::node_view::AstTree, value::Value, variable::VariableIdent,
+};
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq, Clone, Hash)]
-pub enum SolutionError {}
-
-#[derive(Debug, PartialEq, Eq, Clone)]
-pub struct Solution {
-    complete: bool,
-    data_map: DataMap,
+pub enum SolutionError {
+    #[error("The summation bounds were indeterminate")]
+    ApproximateSummationBounds,
+    #[error("The product bounds were indeterminate")]
+    ApproximateProductBounds,
+    #[error(transparent)]
+    MappingError(#[from] MappingError),
 }
 
-impl NodeView<'_> {
-    pub fn solve_variables(&self, variables: DataMapSetUnknowns) -> Result<(), SolutionError> {
-        let _ = variables;
-
-        todo!("Implement solving")
-    }
-
+impl AstTree<'_> {
     /// Disallows approximates, will error on these values
-    pub fn evaluate_strict(&self, mapping: Option<DataMapView>) -> Result<Number, SolutionError> {
+    pub fn evaluate_strict(
+        &self,
+        mapping: HashMap<VariableIdent, Value>,
+    ) -> Result<Value, SolutionError> {
         let _ = mapping;
 
         todo!("Implement solving")
     }
 
-    pub fn evaluate(&self, mapping: Option<DataMapView>) -> Result<Number, SolutionError> {
+    pub fn evaluate(&self, mapping: HashMap<VariableIdent, Value>) -> Result<Value, SolutionError> {
         let _ = mapping;
 
         todo!("Implement solving")

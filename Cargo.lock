@@ -789,22 +789,11 @@ dependencies = [
 name = "matatree-ast"
 version = "0.1.0"
 dependencies = [
- "matatree-data",
- "num-rational",
- "serde",
- "slotmap",
- "thiserror 2.0.24",
-]
-
-[[package]]
-name = "matatree-data"
-version = "0.1.0"
-dependencies = [
  "num-bigint",
  "num-rational",
  "num-traits",
  "serde",
- "slotmap",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
