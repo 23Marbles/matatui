@@ -9,13 +9,14 @@ use matatree::{
             CharInsertOptions, CursorDirection, CursorModifiers, Event as MatatreeEvent, InsertItem,
         },
     },
-    layout::LayoutEngine,
+    layout::{LayoutEngine, MeasurementResult},
     render::Renderer,
     tree::Tree,
 };
 use ratatui::{
+    buffer::Buffer,
     crossterm::event::{Event, KeyCode, KeyModifiers},
-    layout::Rect,
+    layout::{Rect, Size},
 };
 
 use crate::{layout::RatatuiLayout, render::RatatuiRender};
@@ -29,17 +30,35 @@ fn visual_width(layout: &matatree::layout::MeasurementResult<RatatuiLayout>) -> 
     (layout.measurement.width.unsigned_abs() as u16).max(cursor_width)
 }
 
-#[derive(Debug, Clone)]
-pub struct EditorWidget<'a> {
-    tree: &'a matatree::editor::CursoredTree,
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct EditorWidget {
+    layout: MeasurementResult<RatatuiLayout>,
     x_offset: u16,
+    y_offset: u16,
 }
 
-impl<'a> From<&'a RatatuiEditor> for EditorWidget<'a> {
-    fn from(value: &'a RatatuiEditor) -> Self {
+impl EditorWidget {
+    pub fn move_left(&mut self) {
+        let width = visual_width(&self.layout);
+
+        let new_x_offset = self.x_offset.saturating_add(1);
+
+        if new_x_offset <= width {
+            self.x_offset = new_x_offset
+        }
+    }
+
+    pub fn move_right(&mut self) {
+        self.x_offset = self.x_offset.saturating_sub(1);
+    }
+}
+
+impl From<&RatatuiEditor> for EditorWidget {
+    fn from(value: &RatatuiEditor) -> Self {
         Self {
-            tree: &value.tree,
+            layout: value.tree.layout(),
             x_offset: value.x_offset,
+            y_offset: value.y_offset,
         }
     }
 }
@@ -49,8 +68,10 @@ pub struct RatatuiEditor {
     tree: matatree::editor::CursoredTree,
 
     pub x_offset: u16,
+    pub y_offset: u16,
 }
 
+/// Trees
 impl RatatuiEditor {
     pub fn cursored_tree(&self) -> &matatree::editor::CursoredTree {
         &self.tree
@@ -61,15 +82,18 @@ impl RatatuiEditor {
     }
 
     pub fn from_tree(tree: CursoredTree) -> Self {
-        Self { tree, x_offset: 0 }
+        Self {
+            tree,
+            x_offset: 0,
+            y_offset: 0,
+        }
     }
+}
 
+/// Offsets
+impl RatatuiEditor {
     pub fn move_left(&mut self) {
-        let layout = RatatuiLayout::layout_sequence(
-            self.tree.tree().root(),
-            false,
-            Some(self.tree.cursor_ref()),
-        );
+        let layout = self.tree.layout();
         let width = visual_width(&layout);
 
         let new_x_offset = self.x_offset.saturating_add(1);
@@ -81,6 +105,17 @@ impl RatatuiEditor {
 
     pub fn move_right(&mut self) {
         self.x_offset = self.x_offset.saturating_sub(1);
+    }
+}
+
+/// Rendering
+impl RatatuiEditor {
+    pub fn snapshot(&self) -> EditorWidget {
+        EditorWidget {
+            layout: RatatuiLayout::layout_sequence(self.tree().root(), false, None),
+            x_offset: self.x_offset,
+            y_offset: self.y_offset,
+        }
     }
 }
 
@@ -138,94 +173,41 @@ impl ratatui::widgets::Widget for &'_ RatatuiEditor {
     }
 }
 
-impl ratatui::widgets::Widget for EditorWidget<'_> {
+impl ratatui::widgets::Widget for EditorWidget {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
-        let clip_area = area.intersection(buf.area);
-        let layout = self.tree.layout();
-        let width = visual_width(&layout);
+        let size = Size::new(
+            self.layout.measurement.width as u16,
+            self.layout.measurement.height() as u16,
+        );
 
-        if self.x_offset <= area.x && self.x_offset < width {
-            let mut clipped_buf = ratatui::buffer::Buffer::empty(clip_area);
-
-            for y in clip_area.y..clip_area.bottom() {
-                for x in clip_area.x..clip_area.right() {
-                    if let (Some(source), Some(destination)) =
-                        (buf.cell((x, y)), clipped_buf.cell_mut((x, y)))
-                    {
-                        *destination = source.clone();
-                    }
-                }
-            }
-
+        if (self.x_offset == 0 && size.width <= area.width)
+            && self.y_offset == 0
+            && size.height <= area.height
+        {
             RatatuiRender::render_layout(
-                layout,
+                self.layout,
                 false,
-                Rect {
-                    x: area.x - self.x_offset,
-                    ..area
-                },
-                &mut clipped_buf,
+                area,
+                buf,
                 &matatree::render::RenderContext::none(),
             );
 
-            for y in clip_area.y..clip_area.bottom() {
-                for x in clip_area.x..clip_area.right() {
-                    if let (Some(source), Some(destination)) =
-                        (clipped_buf.cell((x, y)), buf.cell_mut((x, y)))
-                    {
-                        *destination = source.clone();
-                    }
-                }
-            }
             return;
         }
 
-        let mut render_buf =
-            ratatui::buffer::Buffer::empty(Rect::new(0, area.y, width, area.height));
+        let draw_rect = Rect::from(size);
 
-        for x in 0..width {
-            let destination_x = i32::from(area.x) + i32::from(x) - i32::from(self.x_offset);
-            let Ok(destination_x) = u16::try_from(destination_x) else {
-                continue;
-            };
-            if destination_x < clip_area.x || destination_x >= clip_area.right() {
-                continue;
-            }
-
-            for y in clip_area.y..clip_area.bottom() {
-                if let (Some(source), Some(destination)) =
-                    (buf.cell((destination_x, y)), render_buf.cell_mut((x, y)))
-                {
-                    *destination = source.clone();
-                }
-            }
-        }
+        let mut render_buf = Buffer::empty(draw_rect);
 
         RatatuiRender::render_layout(
-            layout,
+            self.layout,
             false,
-            Rect { x: 0, ..area },
+            render_buf.area,
             &mut render_buf,
             &matatree::render::RenderContext::none(),
         );
 
-        for x in 0..width {
-            let destination_x = i32::from(area.x) + i32::from(x) - i32::from(self.x_offset);
-            let Ok(destination_x) = u16::try_from(destination_x) else {
-                continue;
-            };
-            if destination_x < clip_area.x || destination_x >= clip_area.right() {
-                continue;
-            }
-
-            for y in clip_area.y..clip_area.bottom() {
-                if let (Some(source), Some(destination)) =
-                    (render_buf.cell((x, y)), buf.cell_mut((destination_x, y)))
-                {
-                    *destination = source.clone();
-                }
-            }
-        }
+        // Zip the coords
     }
 }
 
@@ -249,6 +231,7 @@ mod tests {
         let editor = RatatuiEditor {
             tree: CursoredTree::from_tree(tree),
             x_offset: 2,
+            y_offset: 0,
         };
         let mut buf = ratatui::buffer::Buffer::empty(Rect::new(0, 0, 10, 5));
 

@@ -24,6 +24,10 @@ pub struct Tree {
 }
 
 impl Tree {
+    pub fn clear(&mut self) {
+        *self = Self::new()
+    }
+
     pub fn new() -> Self {
         let mut sequences = SlotMap::with_key();
 

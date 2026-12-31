@@ -16,6 +16,7 @@ use crate::layout::{
     scripts::{sub_script, super_script},
 };
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RatatuiLayout;
 
 type RatatuiMeasurementResult = matatree::layout::MeasurementResult<RatatuiLayout>;

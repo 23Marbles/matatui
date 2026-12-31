@@ -42,6 +42,12 @@ pub struct CursoredTree {
 }
 
 impl CursoredTree {
+    pub fn clear(&mut self) {
+        self.tree.clear();
+
+        self.cursor = Cursor::new(self.tree());
+    }
+
     pub fn cursor_ref(&self) -> &Cursor {
         &self.cursor
     }

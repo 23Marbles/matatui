@@ -1,5 +1,7 @@
 use matatree::{
-    layout::{Delimiter, DelimiterKind, MeasurementResult, NodeKindRef, PositionedNodeRef},
+    layout::{
+        Delimiter, DelimiterKind, LayoutEngine, MeasurementResult, NodeKindRef, PositionedNodeRef,
+    },
     render::RenderContext,
 };
 use ratatui::{
@@ -8,11 +10,12 @@ use ratatui::{
     style::Style,
 };
 
-use crate::{layout::RatatuiLayout, render::constants::*};
+use crate::render::constants::*;
 
 #[cfg(test)]
 mod tests;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct RatatuiRender;
 
 #[rustfmt::skip]
@@ -86,21 +89,21 @@ pub(crate) mod constants {
     pub(super) const DIM_STYLE: Style = Style::new().dim().gray();
 }
 
-impl matatree::render::Renderer<RatatuiLayout> for RatatuiRender {
+impl<L: LayoutEngine<Unit = i16>> matatree::render::Renderer<L> for RatatuiRender {
     type Rect = ratatui::prelude::Rect;
 
     type Canvas = ratatui::buffer::Buffer;
 
     fn render_layout(
-        layout: MeasurementResult<RatatuiLayout>,
+        layout: MeasurementResult<L>,
         highlighted: bool,
         area: Self::Rect,
         buf: &mut Self::Canvas,
         // TODO add context handling
         _ctx: &RenderContext<'_>,
     ) {
-        fn render_positioned_node(
-            node_ref: PositionedNodeRef<RatatuiLayout>,
+        fn render_positioned_node<L: LayoutEngine<Unit = i16>>(
+            node_ref: PositionedNodeRef<L>,
             area: ratatui::prelude::Rect,
             buf: &mut ratatui::prelude::Buffer,
             // TODO add context handling

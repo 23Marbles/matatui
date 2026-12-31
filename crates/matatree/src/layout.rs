@@ -16,7 +16,7 @@ pub trait FontLayout<U: Num> {
 }
 
 /// A trait that recursively lays out the elements of a tree as `Measurement`s
-pub trait LayoutEngine: Sized {
+pub trait LayoutEngine {
     /// The type which all measurements are taken in. E.g. u16 in terminals,
     /// f64 for guis etc.
     type Unit: Num;
@@ -76,7 +76,7 @@ pub enum BigOperatorKind {
     ))
 )]
 /// A reference to a specific kind of node for rendering purposes
-pub enum NodeKindRef<L: LayoutEngine> {
+pub enum NodeKindRef<L: LayoutEngine + ?Sized> {
     Char {
         ch: char,
     },
@@ -138,7 +138,7 @@ impl<U: Num + Clone> Measurement<U> {
         deserialize = "L::Unit: serde::Deserialize<'de>, L: serde::Deserialize<'de>"
     ))
 )]
-pub struct MeasurementResult<L: LayoutEngine> {
+pub struct MeasurementResult<L: LayoutEngine + ?Sized> {
     pub kind: NodeKindRef<L>,
 
     /// The cursor position (if any). Is stored as (x, y, height).
@@ -156,7 +156,7 @@ pub struct MeasurementResult<L: LayoutEngine> {
         deserialize = "L::Unit: serde::Deserialize<'de>, L: serde::Deserialize<'de>"
     ))
 )]
-pub struct PositionedNodeRef<L: LayoutEngine> {
+pub struct PositionedNodeRef<L: LayoutEngine + ?Sized> {
     pub position: Position<L::Unit>,
     pub highlighted: bool,
 
