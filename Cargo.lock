@@ -801,6 +801,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "matatui-repl"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "matatree",
+ "matatree-tui",
+ "ratatui",
+]
+
+[[package]]
 name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,0 +1,10 @@
+[package]
+name = "matatui-repl"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+matatree-tui = { path = "../../crates/matatree-tui" }
+matatree = { path = "../../crates/matatree" }
+ratatui = "0.30.2"

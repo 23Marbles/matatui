@@ -1,3 +1,3 @@
 [workspace]
 resolver = "3"
-members = ["apps/tui-debug", "crates/matatree", "crates/matatree-tui"]
+members = ["apps/matatui-repl","apps/tui-debug", "crates/matatree", "crates/matatree-tui"]
