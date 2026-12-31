@@ -1,6 +1,8 @@
 pub(crate) mod layout;
 pub(crate) mod render;
 
+use std::iter;
+
 use bitflags::bitflags_match;
 use matatree::{
     editor::{
@@ -35,22 +37,6 @@ pub struct EditorWidget {
     layout: MeasurementResult<RatatuiLayout>,
     x_offset: u16,
     y_offset: u16,
-}
-
-impl EditorWidget {
-    pub fn move_left(&mut self) {
-        let width = visual_width(&self.layout);
-
-        let new_x_offset = self.x_offset.saturating_add(1);
-
-        if new_x_offset <= width {
-            self.x_offset = new_x_offset
-        }
-    }
-
-    pub fn move_right(&mut self) {
-        self.x_offset = self.x_offset.saturating_sub(1);
-    }
 }
 
 impl From<&RatatuiEditor> for EditorWidget {
@@ -90,21 +76,72 @@ impl RatatuiEditor {
     }
 }
 
-/// Offsets
-impl RatatuiEditor {
-    pub fn move_left(&mut self) {
-        let layout = self.tree.layout();
-        let width = visual_width(&layout);
+mod movement {
+    use matatree::{editor::Editor, layout::MeasurementResult};
 
-        let new_x_offset = self.x_offset.saturating_add(1);
+    use crate::{EditorWidget, RatatuiEditor, layout::RatatuiLayout, visual_width};
 
-        if new_x_offset <= width {
-            self.x_offset = new_x_offset
+    /// Offsets
+    impl RatatuiEditor {
+        pub fn move_left(&mut self) {
+            let layout = self.tree.layout();
+            let width = visual_width(&layout);
+
+            let new_x_offset = self.x_offset.saturating_add(1);
+
+            if new_x_offset <= width {
+                self.x_offset = new_x_offset
+            }
+        }
+
+        pub fn move_right(&mut self) {
+            self.x_offset = self.x_offset.saturating_sub(1);
+        }
+
+        pub fn move_up(&mut self) {
+            let layout: MeasurementResult<RatatuiLayout> = self.tree.layout();
+            let height = layout.measurement.height() as u16;
+
+            let new_y_offset = self.y_offset.saturating_add(1);
+
+            if new_y_offset <= height {
+                self.y_offset = new_y_offset
+            }
+        }
+
+        pub fn move_down(&mut self) {
+            self.y_offset = self.y_offset.saturating_sub(1);
         }
     }
 
-    pub fn move_right(&mut self) {
-        self.x_offset = self.x_offset.saturating_sub(1);
+    impl EditorWidget {
+        pub fn move_left(&mut self) {
+            let width = visual_width(&self.layout);
+
+            let new_x_offset = self.x_offset.saturating_add(1);
+
+            if new_x_offset <= width {
+                self.x_offset = new_x_offset
+            }
+        }
+
+        pub fn move_right(&mut self) {
+            self.x_offset = self.x_offset.saturating_sub(1);
+        }
+
+        pub fn move_up(&mut self) {
+            let height = self.layout.measurement.height() as u16;
+
+            let new_y_offset = self.y_offset.saturating_add(1);
+
+            if new_y_offset <= height {
+                self.y_offset = new_y_offset
+            }
+        }
+
+        pub fn move_down(&mut self) {
+            self.y_offset = self.y_offset.saturating_sub(1);
+        }
     }
 }
 
@@ -176,7 +213,7 @@ impl ratatui::widgets::Widget for &'_ RatatuiEditor {
 impl ratatui::widgets::Widget for EditorWidget {
     fn render(self, area: ratatui::prelude::Rect, buf: &mut ratatui::prelude::Buffer) {
         let size = Size::new(
-            self.layout.measurement.width as u16,
+            visual_width(&self.layout),
             self.layout.measurement.height() as u16,
         );
 
@@ -207,7 +244,19 @@ impl ratatui::widgets::Widget for EditorWidget {
             &matatree::render::RenderContext::none(),
         );
 
-        // Zip the coords
+        let x_draw_range = iter::zip(self.x_offset..draw_rect.right(), area.left()..area.right());
+        let y_draw_range: Vec<_> =
+            iter::zip(self.y_offset..draw_rect.bottom(), area.top()..area.bottom()).collect();
+
+        for (x_inner, x_outer) in x_draw_range {
+            for (y_inner, y_outer) in &y_draw_range {
+                if let Some(inner) = render_buf.cell((x_inner, *y_inner))
+                    && let Some(outer) = buf.cell_mut((x_outer, *y_outer))
+                {
+                    outer.clone_from(inner);
+                }
+            }
+        }
     }
 }
 

@@ -1,3 +1,9 @@
+use std::io::stdout;
+
+use crossterm::{
+    event::{KeyboardEnhancementFlags, PopKeyboardEnhancementFlags, PushKeyboardEnhancementFlags},
+    execute,
+};
 use matatree::editor::{CursoredTree, Editor};
 use matatree_tui::RatatuiEditor;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyModifiers};
@@ -5,7 +11,14 @@ use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyModifiers};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut editor = RatatuiEditor::from_tree(CursoredTree::default());
 
-    ratatui::run(|terminal| {
+    let mut stdout = stdout();
+
+    execute!(
+        stdout,
+        PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
+    )?;
+
+    let res = ratatui::run(|terminal| {
         loop {
             terminal.draw(|frame| {
                 frame.render_widget(
@@ -29,7 +42,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     modifiers,
                     kind,
                     ..
-                }) if modifiers.contains(KeyModifiers::ALT) && !kind.is_release() => {
+                }) if modifiers.intersects(KeyModifiers::ALT) && !kind.is_release() => {
                     editor.move_right();
                 }
                 Event::Key(KeyEvent {
@@ -37,11 +50,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     modifiers,
                     kind,
                     ..
-                }) if modifiers.contains(KeyModifiers::ALT) && !kind.is_release() => {
+                }) if modifiers.intersects(KeyModifiers::ALT) && !kind.is_release() => {
                     editor.move_left();
+                }
+                Event::Key(KeyEvent {
+                    code: KeyCode::Up,
+                    modifiers,
+                    kind,
+                    ..
+                }) if modifiers.intersects(KeyModifiers::ALT) && !kind.is_release() => {
+                    editor.move_up();
+                }
+                Event::Key(KeyEvent {
+                    code: KeyCode::Down,
+                    modifiers,
+                    kind,
+                    ..
+                }) if modifiers.intersects(KeyModifiers::ALT) && !kind.is_release() => {
+                    editor.move_down();
                 }
                 event => editor.handle_event(event),
             };
         }
-    })
+    });
+
+    execute!(stdout, PopKeyboardEnhancementFlags)?;
+
+    res
 }

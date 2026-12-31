@@ -795,6 +795,7 @@ name = "matatree-tui"
 version = "0.1.0"
 dependencies = [
  "bitflags 2.13.2",
+ "crossterm",
  "log",
  "matatree",
  "ratatui",

@@ -1,9 +1,10 @@
 use matatree::{
     editor::{CursoredTree, Editor},
-    layout::LayoutEngine,
     render::Renderer,
     tree::{Atom, ContainerKind, Tree},
 };
+
+use crate::layout::RatatuiLayout;
 
 use super::*;
 
